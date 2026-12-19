@@ -1,56 +1,65 @@
 import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react'
 
-// Controles básicos (identidade monia): 26px de altura, raio de 8px, borda de 1px discreta.
-// O botão principal é grafite (invertido no modo escuro), como na marca.
+// Controles básicos (identidade monia, família Corrido): 36px de altura, raio de 12px,
+// peso 600 nos rótulos e resposta física ao clique. O botão principal é navy (invertido no escuro).
 
 type ButtonVariant = 'default' | 'primary' | 'plain' | 'destructive'
+type ButtonSize = 'regular' | 'small'
 
 const buttonVariants: Record<ButtonVariant, string> = {
   default: 'bg-control-bg shadow-control hover:bg-fill-quaternary active:bg-fill-tertiary',
-  primary: 'bg-primary text-on-primary hover:opacity-90 active:opacity-80',
-  plain: 'hover:bg-fill-quaternary active:bg-fill-tertiary',
-  destructive: 'bg-control-bg text-expense shadow-control active:bg-fill-tertiary'
+  primary: 'bg-primary text-on-primary shadow-nav hover:opacity-90 active:opacity-85',
+  plain: 'text-label-secondary hover:bg-fill-quaternary hover:text-label active:bg-fill-tertiary',
+  destructive: 'bg-expense-tint text-expense-ink hover:opacity-90 active:opacity-80'
+}
+
+const buttonSizes: Record<ButtonSize, string> = {
+  regular: 'h-9 px-4 text-base',
+  small: 'h-8 px-3 text-sm'
 }
 
 export function Button({
   variant = 'default',
+  size = 'regular',
   className = '',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
     <button
       type="button"
-      className={`no-drag inline-flex h-[26px] items-center gap-1.5 rounded-control px-3 text-base font-medium transition-[background-color,opacity] disabled:opacity-40 ${buttonVariants[variant]} ${className}`}
+      className={`press no-drag inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-semibold disabled:opacity-40 ${buttonSizes[size]} ${buttonVariants[variant]} ${className}`}
       {...props}
     />
   )
 }
 
-/** Botão só com ícone, para toolbars. */
+/** Botão só com ícone, para toolbars. Sempre com `aria-label`. */
 export function IconButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
-      className={`no-drag inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-control px-1.5 text-label-secondary transition-colors hover:bg-fill-quaternary hover:text-label active:bg-fill-tertiary disabled:opacity-40 ${className}`}
+      className={`press no-drag inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-control px-2 text-label-secondary hover:bg-fill-tertiary hover:text-label active:bg-fill-tertiary disabled:opacity-40 ${className}`}
       {...props}
     />
   )
 }
+
+const fieldBase =
+  'no-drag h-9 rounded-control bg-field-bg text-base shadow-field outline-none transition-[box-shadow,background-color] placeholder:text-label-tertiary hover:bg-fill-tertiary focus:bg-control-bg focus:shadow-[0_0_0_2px_var(--accent)]'
 
 export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function TextField(
   { className = '', ...props },
   ref
 ) {
-  return (
-    <input
-      ref={ref}
-      className={`no-drag h-[26px] rounded-control bg-control-bg px-2.5 text-base shadow-field outline-none placeholder:text-label-tertiary ${className}`}
-      {...props}
-    />
-  )
+  return <input ref={ref} className={`${fieldBase} px-3 ${className}`} {...props} />
 })
 
-/** Switch do macOS (checkbox por baixo, para acessibilidade e teclado). */
+/** Área de texto com o mesmo visual dos campos. */
+export function textAreaClassName(extra = ''): string {
+  return `${fieldBase} h-auto px-3 py-2 ${extra}`
+}
+
+/** Switch (checkbox por baixo, para acessibilidade e teclado). */
 export function Switch({
   checked,
   onChange,
@@ -70,17 +79,12 @@ export function Switch({
         onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
-      <span className="h-[22px] w-[38px] rounded-full bg-fill-tertiary transition-colors peer-checked:bg-accent peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-[color-mix(in_srgb,var(--accent)_50%,transparent)]" />
-      <span className="absolute left-[2px] top-[2px] size-[18px] rounded-full bg-white shadow-control transition-transform peer-checked:translate-x-4" />
+      <span className="h-6 w-10 rounded-full bg-fill-tertiary transition-colors peer-checked:bg-accent peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-[color-mix(in_srgb,var(--accent)_50%,transparent)]" />
+      <span className="absolute left-[3px] top-[3px] size-[18px] rounded-full bg-white shadow-nav transition-transform duration-200 peer-checked:translate-x-4" />
     </label>
   )
 }
 
 export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      className={`no-drag h-[26px] rounded-control bg-control-bg pl-2.5 pr-1 text-base shadow-field outline-none ${className}`}
-      {...props}
-    />
-  )
+  return <select className={`select-chevron ${fieldBase} pl-3 ${className}`} {...props} />
 }

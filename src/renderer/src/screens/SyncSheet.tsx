@@ -28,9 +28,9 @@ function Elapsed({ since }: { since: number }) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-control bg-fill-quaternary px-3 py-2">
-      <div className="tabular text-[17px] font-semibold">{value}</div>
-      <div className="text-xs text-label-secondary">{label}</div>
+    <div className="rounded-tile bg-grouped-bg px-4 py-3">
+      <div className="metric text-[28px]">{value}</div>
+      <div className="mt-1 text-xs font-semibold text-label-secondary">{label}</div>
     </div>
   )
 }
@@ -52,10 +52,10 @@ export function SyncSheet({
     <Sheet open={open} onClose={onClose} title="Sincronizar com Open Finance">
       {state.status === 'idle' && (
         <>
-          <p className="mb-4 text-label-secondary">
+          <p className="mb-5 leading-6 text-label-secondary">
             Busca contas, faturas e transações das conexões do Meu Pluggy. Rodar de novo não duplica nada.
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[var(--separator)] pt-4">
             <Button onClick={onClose}>Cancelar</Button>
             <Button variant="primary" onClick={onStart} autoFocus>
               Sincronizar
@@ -66,14 +66,16 @@ export function SyncSheet({
 
       {state.status === 'running' && (
         <>
-          <div className="flex items-center gap-2 py-3 text-label-secondary" role="status" aria-live="polite">
-            <Loader2 size={16} className="shrink-0 animate-spin" />
-            <motion.span key={state.step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1">
+          <div className="mb-4 flex items-center gap-3 rounded-tile bg-grouped-bg px-4 py-3" role="status" aria-live="polite">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-tint text-accent-ink">
+              <Loader2 size={18} className="animate-spin" aria-hidden />
+            </span>
+            <motion.span key={state.step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 font-semibold">
               {state.step}
             </motion.span>
             <Elapsed since={state.startedAt} />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[var(--separator)] pt-4">
             <Button variant="plain" onClick={() => void window.api.revealLogs()}>
               Mostrar log
             </Button>
@@ -84,11 +86,11 @@ export function SyncSheet({
 
       {state.status === 'done' && (
         <>
-          <div className="mb-3 flex items-center gap-2">
-            <CheckCircle2 size={16} className="text-income" />
-            <span>Sincronização concluída.</span>
+          <div className="mb-4 flex items-center gap-2">
+            <CheckCircle2 size={18} className="text-income" aria-hidden />
+            <span className="font-semibold">Sincronização concluída.</span>
           </div>
-          <div className="mb-3 grid grid-cols-3 gap-2">
+          <div className="mb-4 grid grid-cols-3 gap-2.5">
             <Stat label="Novas" value={state.result.inserted} />
             <Stat label="Atualizadas" value={state.result.updated} />
             <Stat label="Contas" value={state.result.accounts} />
@@ -97,18 +99,18 @@ export function SyncSheet({
             <Stat label="Recebidas" value={state.result.received} />
           </div>
           {state.result.errors.length > 0 && (
-            <details className="mb-3 rounded-control bg-fill-quaternary px-3 py-2 text-sm">
-              <summary className="cursor-default text-label-secondary">
-                {state.result.errors.length} aviso(s) — linhas com problema foram ignoradas
+            <details className="mb-4 rounded-tile bg-warning-tint px-4 py-3 text-sm text-warning-ink">
+              <summary className="cursor-default font-semibold">
+                {state.result.errors.length} aviso(s): linhas com problema foram ignoradas
               </summary>
-              <ul className="mt-2 max-h-40 list-disc overflow-y-auto pl-4 text-label-secondary">
+              <ul className="mt-2 max-h-40 list-disc overflow-y-auto pl-4">
                 {state.result.errors.map((error, index) => (
                   <li key={index}>{error}</li>
                 ))}
               </ul>
             </details>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[var(--separator)] pt-4">
             <Button variant="plain" onClick={() => void window.api.revealLogs()}>
               Mostrar log
             </Button>
@@ -121,11 +123,11 @@ export function SyncSheet({
 
       {state.status === 'failed' && (
         <>
-          <div className="mb-4 flex items-start gap-2">
-            <AlertTriangle size={16} className="mt-px shrink-0 text-expense" />
-            <span>{state.message}</span>
+          <div className="mb-4 flex items-start gap-3 rounded-tile bg-expense-tint px-4 py-3 text-expense-ink">
+            <AlertTriangle size={18} className="mt-px shrink-0" aria-hidden />
+            <span className="font-medium">{state.message}</span>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[var(--separator)] pt-4">
             <Button variant="plain" onClick={() => void window.api.revealLogs()}>
               Mostrar log
             </Button>

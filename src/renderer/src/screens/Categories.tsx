@@ -1,7 +1,6 @@
 import { Check, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Category, CategoryInput } from '@shared/types'
-import { CategoryLabel } from '../components/CategoryLabel'
 import { Button, IconButton, Select, Switch, TextField } from '../components/controls'
 import { GroupedRow, GroupedSection } from '../components/GroupedList'
 import { Sheet } from '../components/Sheet'
@@ -36,18 +35,36 @@ export function Categories({
     return (
       <GroupedRow
         key={category.id}
-        label={<CategoryLabel category={category} />}
-        detail={
-          used
-            ? `${used.transactions} transações · ${used.rules} regras${category.essential ? ' · essencial' : ''}`
-            : undefined
+        label={
+          <span className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-[12px]"
+              style={{ background: `color-mix(in srgb, ${category.color} 16%, transparent)` }}
+            >
+              <span className="size-3 rounded-full" style={{ background: category.color }} />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{category.name}</span>
+              {used && (
+                <span className="block truncate text-sm font-normal text-label-secondary">
+                  {used.transactions} transações · {used.rules} regras
+                  {category.essential ? ' · essencial' : ''}
+                </span>
+              )}
+            </span>
+          </span>
         }
       >
-        <Button variant="plain" onClick={() => setEditing({ ...category })}>
+        <Button variant="plain" size="small" onClick={() => setEditing({ ...category })}>
           Editar
         </Button>
-        <IconButton aria-label={`Excluir categoria ${category.name}`} onClick={() => setDeleting(category)}>
-          <Trash2 size={14} strokeWidth={1.5} />
+        <IconButton
+          aria-label={`Excluir categoria ${category.name}`}
+          onClick={() => setDeleting(category)}
+          className="hover:!bg-expense-tint hover:!text-expense-ink"
+        >
+          <Trash2 size={16} strokeWidth={1.8} aria-hidden />
         </IconButton>
       </GroupedRow>
     )
@@ -55,14 +72,14 @@ export function Categories({
 
   return (
     <>
-      <Toolbar title="Categorias" subtitle={`${categories.length} categorias`}>
-        <Button onClick={() => setEditing({ name: '', color: SWATCHES[7]!, excludedFromSpending: false, essential: false })}>
-          <Plus size={14} /> Nova categoria
+      <Toolbar eyebrow={`${categories.length} categorias`} title="Categorias">
+        <Button variant="primary" onClick={() => setEditing({ name: '', color: SWATCHES[7]!, excludedFromSpending: false, essential: false })}>
+          <Plus size={16} strokeWidth={2} aria-hidden /> Nova categoria
         </Button>
       </Toolbar>
 
-      <div className="flex-1 overflow-y-auto bg-grouped-bg p-5">
-        <div className="mx-auto max-w-[640px]">
+      <div className="flex-1 overflow-y-auto bg-grouped-bg px-8 pb-10 pt-4">
+        <div className="max-w-[700px]">
           <GroupedSection title="Gastos e entradas">{spending.map(renderRow)}</GroupedSection>
           <GroupedSection
             title="Não contam como gasto"
@@ -132,9 +149,10 @@ function CategorySheet({
             event.preventDefault()
             void save()
           }}
-          className="grid grid-cols-[120px_1fr] items-center gap-x-3 gap-y-3"
+          className="flex flex-col gap-4"
         >
-          <label htmlFor="category-name" className="text-right text-label-secondary">
+          <div className="flex flex-col gap-1.5">
+          <label htmlFor="category-name" className="text-sm font-bold">
             Nome
           </label>
           <TextField
@@ -144,9 +162,11 @@ function CategorySheet({
             maxLength={60}
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
           />
+          </div>
 
-          <span className="self-start pt-1 text-right text-label-secondary">Cor</span>
-          <div role="radiogroup" aria-label="Cor" className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2">
+          <span className="text-sm font-bold">Cor</span>
+          <div role="radiogroup" aria-label="Cor" className="flex flex-wrap gap-2.5">
             {SWATCHES.map((color) => (
               <button
                 key={color}
@@ -155,40 +175,45 @@ function CategorySheet({
                 aria-checked={draft.color.toUpperCase() === color}
                 aria-label={color}
                 onClick={() => setDraft({ ...draft, color })}
-                className="flex size-6 items-center justify-center rounded-full shadow-control"
+                className={`press flex size-8 items-center justify-center rounded-full ${draft.color.toUpperCase() === color ? 'ring-2 ring-[var(--label)] ring-offset-2 ring-offset-[var(--control-background)]' : ''}`}
                 style={{ background: color }}
               >
-                {draft.color.toUpperCase() === color && <Check size={13} strokeWidth={3} className="text-white" />}
+                {draft.color.toUpperCase() === color && <Check size={15} strokeWidth={3} className="text-white" aria-hidden />}
               </button>
             ))}
           </div>
+          </div>
 
-          <span className="text-right text-label-secondary">Conta como gasto</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-4 rounded-tile bg-grouped-bg px-4 py-3">
+          <div>
+          <span className="block font-semibold">Conta como gasto</span>
+            <span className="text-sm text-label-secondary">
+              {draft.excludedFromSpending ? 'Fica fora do Painel' : 'Aparece no Painel'}
+            </span>
+          </div>
             <Switch
               label="Conta como gasto"
               checked={!draft.excludedFromSpending}
               onChange={(checked) => setDraft({ ...draft, excludedFromSpending: !checked })}
             />
-            <span className="text-sm text-label-secondary">
-              {draft.excludedFromSpending ? 'Fica fora do Painel' : 'Aparece no Painel'}
-            </span>
           </div>
 
-          <span className="text-right text-label-secondary">Essencial</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-4 rounded-tile bg-grouped-bg px-4 py-3">
+          <div>
+            <span className="block font-semibold">Essencial</span>
+            <span className="text-sm text-label-secondary">
+              {draft.essential ? 'Sem sugestões de corte' : 'Pode receber sugestões de economia'}
+            </span>
+          </div>
             <Switch
               label="Essencial"
               checked={draft.essential}
               onChange={(checked) => setDraft({ ...draft, essential: checked })}
             />
-            <span className="text-sm text-label-secondary">
-              {draft.essential ? 'Sem sugestões de corte' : 'Pode receber sugestões de economia'}
-            </span>
           </div>
 
-          {error && <p className="col-span-2 text-expense">{error}</p>}
-          <div className="col-span-2 mt-1 flex justify-end gap-2">
+          {error && <p className="text-expense">{error}</p>}
+          <div className="mt-1 flex justify-end gap-2 border-t border-[var(--separator)] pt-4">
             <Button onClick={onClose}>Cancelar</Button>
             <Button variant="primary" type="submit" disabled={!draft.name.trim()}>
               Salvar

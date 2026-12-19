@@ -1,7 +1,7 @@
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { AiProviderName, Settings, SettingsInput } from '@shared/types'
-import { Button, Select, TextField } from '../components/controls'
+import { Button, Select, TextField, textAreaClassName } from '../components/controls'
 import { GroupedRow, GroupedSection } from '../components/GroupedList'
 import { Toolbar } from '../components/Toolbar'
 import { errorMessage } from '../lib/useAsync'
@@ -9,8 +9,8 @@ import { errorMessage } from '../lib/useAsync'
 /** Indicador de segredo salvo. O valor em si nunca volta do main. */
 function SecretStatus({ configured }: { configured: boolean }) {
   return configured ? (
-    <span className="inline-flex items-center gap-1 text-sm text-label-secondary">
-      <CheckCircle2 size={13} className="text-income" /> Salvo
+    <span className="inline-flex h-6 items-center gap-1 rounded-full bg-income-tint px-2.5 text-xs font-bold text-income">
+      <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden /> Salvo
     </span>
   ) : null
 }
@@ -55,16 +55,24 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
 
   return (
     <>
-      <Toolbar title="Configurações">
-        {status && <span className={`text-sm ${status.ok ? 'text-label-secondary' : 'text-expense'}`}>{status.text}</span>}
+      <Toolbar eyebrow="Credenciais cifradas pelo sistema, dados só neste computador" title="Configurações">
+        {status && (
+          <span
+            role="status"
+            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${status.ok ? 'bg-income-tint text-income' : 'bg-expense-tint text-expense-ink'}`}
+          >
+            {status.ok && <CheckCircle2 size={14} strokeWidth={2} aria-hidden />}
+            {status.text}
+          </span>
+        )}
         <Button variant="primary" onClick={() => void save()} disabled={saving}>
-          Salvar
+          {saving ? 'Salvando…' : 'Salvar'}
         </Button>
       </Toolbar>
 
-      <div className="flex-1 overflow-y-auto bg-grouped-bg p-5">
+      <div className="flex-1 overflow-y-auto bg-grouped-bg px-8 pb-10 pt-4">
         <form
-          className="mx-auto max-w-[640px]"
+          className="max-w-[700px]"
           onSubmit={(event) => {
             event.preventDefault()
             void save()
@@ -76,7 +84,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
               <>
                 Crie as credenciais em dashboard.pluggy.ai e conecte seus bancos em meu.pluggy.ai. Cada conexão tem um
                 Item ID. As credenciais ficam cifradas pelo sistema e nunca saem do processo principal.{' '}
-                <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-accent">
+                <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-accent-ink underline-offset-2 hover:underline">
                   Abrir Meu Pluggy <ExternalLink size={11} />
                 </a>
               </>
@@ -85,7 +93,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
             <GroupedRow label="Client ID">
               <SecretStatus configured={settings.pluggyConfigured} />
               <TextField
-                className="w-64"
+                className="w-72"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
                 placeholder={settings.pluggyConfigured ? 'Manter atual' : 'Cole aqui'}
@@ -94,7 +102,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
             </GroupedRow>
             <GroupedRow label="Client Secret">
               <TextField
-                className="w-64"
+                className="w-72"
                 type="password"
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
@@ -104,7 +112,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
             </GroupedRow>
             <GroupedRow label="Item IDs" detail="Um por linha">
               <textarea
-                className="no-drag h-16 w-64 resize-none rounded-control bg-control-bg px-2 py-1 text-base shadow-field outline-none placeholder:text-label-tertiary"
+                className={textAreaClassName('h-20 w-72 resize-none')}
                 value={itemIds}
                 onChange={(e) => setItemIds(e.target.value)}
                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -114,7 +122,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
 
           <GroupedSection
             title="Categorização por IA"
-            footer="A IA só recebe descrição limpa, valor e data — nunca nome, documento, conta ou cartão. Só roda no que as regras não resolveram, e cada descrição é enviada uma única vez."
+            footer="A IA só recebe descrição limpa, valor e data. Nunca nome, documento, conta ou cartão. Só roda no que as regras não resolveram, e cada descrição é enviada uma única vez."
           >
             <GroupedRow label="Provedor">
               <Select value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProviderName)}>
@@ -126,7 +134,7 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
             {aiProvider !== 'none' && (
               <GroupedRow label="Modelo" detail="Deixe vazio para usar o padrão">
                 <TextField
-                  className="w-64"
+                  className="w-72"
                   value={aiModel}
                   onChange={(e) => setAiModel(e.target.value)}
                   placeholder={aiProvider === 'ollama' ? 'llama3.2' : 'gemini-flash-latest'}
@@ -135,14 +143,14 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
             )}
             {aiProvider === 'ollama' && (
               <GroupedRow label="Endereço do Ollama">
-                <TextField className="w-64" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
+                <TextField className="w-72" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
               </GroupedRow>
             )}
             {aiProvider === 'gemini' && (
               <GroupedRow label="Chave da API">
                 <SecretStatus configured={settings.geminiKeyConfigured} />
                 <TextField
-                  className="w-64"
+                  className="w-72"
                   type="password"
                   value={geminiKey}
                   onChange={(e) => setGeminiKey(e.target.value)}

@@ -23,7 +23,7 @@ function platformWindowOptions(): BrowserWindowConstructorOptions {
     case 'darwin':
       return {
         titleBarStyle: 'hiddenInset',
-        trafficLightPosition: { x: 18, y: 18 },
+        trafficLightPosition: { x: 20, y: 26 },
         vibrancy: 'sidebar',
         visualEffectState: 'followWindow',
         backgroundColor: '#00000000'
@@ -31,12 +31,12 @@ function platformWindowOptions(): BrowserWindowConstructorOptions {
     case 'win32':
       return {
         titleBarStyle: 'hidden',
-        titleBarOverlay: { color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#FFFFFF' : '#000000', height: 52 },
+        titleBarOverlay: { color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#ECEEF7' : '#16164A', height: 68 },
         backgroundMaterial: 'mica',
         backgroundColor: '#00000000'
       }
     default:
-      return { backgroundColor: nativeTheme.shouldUseDarkColors ? '#1E1E1E' : '#ECECEC' }
+      return { backgroundColor: nativeTheme.shouldUseDarkColors ? '#0D0E1C' : '#F4F5F9' }
   }
 }
 

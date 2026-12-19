@@ -1,51 +1,73 @@
 /*
- * Identidade visual "monia": grafite, alumínio, papel + verde (receita) e vermelho (despesa).
+ * Identidade visual "monia" (família visual do Corrido):
+ * fundo claro e calmo, superfícies brancas bem arredondadas, tinta navy,
+ * números grandes e leves e cor só onde há dado. Limpo como os apps da Apple; o único gradiente
+ * é a aura granulada no card do valor principal de cada tela.
  * Componentes usam só estes nomes, nunca hex soltos.
  */
 :root {
   color-scheme: light;
 
   /* Marca */
-  --brand-graphite: #1c1c1e;
-  --brand-aluminum: #d2d2d7;
-  --brand-paper: #fbfbfd;
-  --brand-green: oklch(0.75 0.18 150);
-  --brand-red: oklch(0.66 0.2 25);
+  --brand-ink: #16164a;
+  --brand-mint: #3fc79a;
+  --brand-mint-soft: #c6eb6a;
+  --brand-paper: #f4f5f9;
+  /* Compatibilidade: nomes antigos apontam para a paleta nova. */
+  --brand-graphite: var(--brand-ink);
+  --brand-green: var(--brand-mint);
 
-  /* Ação principal: botão grafite, como na marca. */
-  --primary: var(--brand-graphite);
+  /* Ação principal: botão navy (invertido no escuro). */
+  --primary: var(--brand-ink);
   --on-primary: #ffffff;
-  /* Destaque (seleção, foco, ícones ativos): verde escuro o bastante para texto branco em cima. */
-  --accent: oklch(0.5 0.15 150);
+  /* Destaque (seleção, foco, links, ícones ativos): verde-folha com contraste para texto branco. */
+  --accent: #17795a;
   --accent-text: #ffffff;
+  /* Tinta suave do destaque, para linhas selecionadas e chips. */
+  --accent-tint: #e3f5ec;
+  --accent-ink: #17795a;
+  /* Seleção neutra (linha da tabela, item da barra lateral no escuro): verde é cor de entrada. */
+  --row-selected: rgba(22, 22, 74, 0.06);
+  --nav-selected: var(--brand-ink);
+  --on-nav-selected: #ffffff;
 
-  --label: #1d1d1f;
-  --secondary-label: #6e6e73;
-  --tertiary-label: #aeaeb2;
-  --separator: rgba(0, 0, 0, 0.08);
-  --window-background: #ececee;
-  --content-background: var(--brand-paper);
+  --label: var(--brand-ink);
+  --secondary-label: #5b6075;
+  --tertiary-label: #8b90a6;
+  --separator: #e6e8f0;
+  --window-background: #f4f5f9;
+  --content-background: #f4f5f9;
   --control-background: #ffffff;
-  /* Fundo de telas com cartões (painel, ajustes): cartões brancos sobre cinza claro. */
-  --grouped-background: #f5f5f7;
-  --alternating-row: #f5f5f7;
-  --quaternary-fill: rgba(0, 0, 0, 0.04);
-  --tertiary-fill: rgba(0, 0, 0, 0.07);
-  --sidebar-background: rgba(236, 236, 238, 0.85);
-  --toolbar-background: rgba(251, 251, 253, 0.85);
-  --sheet-backdrop: rgba(0, 0, 0, 0.18);
-  --shadow-panel: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.25);
-  --shadow-control: 0 0 0 1px rgba(0, 0, 0, 0.06);
-  /* Campos de texto precisam de borda mais visível que cartões. */
-  --shadow-field: 0 0 0 1px rgba(0, 0, 0, 0.14);
+  /* Fundo das telas: cartões brancos sobre o cinza-azulado da marca. */
+  --grouped-background: #f4f5f9;
+  /* Campos e trilhos: um passo mais escuro que o fundo. */
+  --field-background: #eceef4;
+  --alternating-row: #f8f9fc;
+  --quaternary-fill: rgba(22, 22, 74, 0.04);
+  --tertiary-fill: rgba(22, 22, 74, 0.07);
+  --sidebar-background: rgba(244, 245, 249, 0.9);
+  --toolbar-background: rgba(244, 245, 249, 0.86);
+  --sheet-backdrop: rgba(22, 22, 74, 0.22);
+  --shadow-panel: 0 0 0 1px rgba(22, 22, 74, 0.05), 0 24px 48px -24px rgba(22, 22, 74, 0.28);
+  --shadow-card: 0 1px 2px rgba(22, 22, 74, 0.04);
+  --shadow-control: 0 0 0 1px #dfe2ec;
+  --shadow-field: inset 0 0 0 1px transparent;
+  --shadow-nav: 0 1px 2px rgba(22, 22, 74, 0.12), 0 8px 18px -10px rgba(22, 22, 74, 0.45);
 
-  /* Texto de valores: tons mais escuros que a marca para ter contraste sobre fundo claro. */
-  --system-red: oklch(0.55 0.19 25);
-  --system-green: oklch(0.5 0.15 150);
+  /* Dinheiro: verde-folha para entrada, coral para saída (texto com contraste AA). */
+  --system-red: #c0392b;
+  --system-green: #17795a;
+  --income-tint: #e3f5ec;
+  --expense-tint: #fdece8;
+  --expense-ink: #a5301f;
+  --warning-tint: #fff1e6;
+  --warning-ink: #9a3f00;
+  --info-tint: #eaf0ff;
+  --info-ink: #2140bc;
 
-  /* Gráficos de série única: grafite (neutro, não confunde com receita/despesa). */
-  --chart-primary: var(--brand-graphite);
-  --chart-primary-muted: var(--brand-aluminum);
+  /* Gráficos de série única: navy sobre trilho claro (neutro, não confunde com receita/despesa). */
+  --chart-primary: var(--brand-ink);
+  --chart-primary-muted: #d5d9e6;
   /* Gráficos com várias classes: slots validados para daltonismo (skill dataviz). */
   --chart-series-1: #2a78d6;
   --chart-series-2: #eb6834;
@@ -53,56 +75,110 @@
   --chart-series-4: #eda100;
   --chart-series-5: #e87ba4;
   --chart-series-6: #008300;
-  --chart-gain: var(--brand-green);
-  --chart-loss: var(--brand-red);
-  --chart-grid: #e5e5ea;
-  --chart-axis: #8e8e93;
+  --chart-gain: #17795a;
+  --chart-loss: #c0392b;
+  --chart-grid: #e6e8f0;
+  --chart-axis: #6b7088;
 
-  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* Auras: gradiente granulado só no card do valor principal de cada tela (mesmas cores no claro e no escuro). */
+  --aura-ink: #16164a;
+  --aura-deep: #0b0b33;
+  --aura-blue: #2140bc;
+  --aura-sky: #3f8cff;
+  --aura-ice: #a9c4ff;
+  --aura-leaf: #1f9d74;
+  --aura-mint: #7fe3c4;
+  --aura-lime: #c6eb6a;
+  --aura-forest: #0e3b36;
+
+  /* Símbolo (vidro fosco sobre os dois pontos). Mesmo desenho de resources/icon.svg. */
+  --mark-bg-top: #ffffff;
+  --mark-bg-bottom: #e4e7f1;
+  --mark-dot-1: #3ccb97;
+  --mark-dot-2: #1f9d74;
+  --mark-cursor: var(--brand-ink);
+  --mark-shadow: rgba(22, 22, 74, 0.2);
+  --mark-glass-top: 0.64;
+  --mark-glass-bottom: 0.44;
+  --mark-rim-1: 1;
+  --mark-rim-2: 0.35;
+  --mark-rim-3: 0.95;
+
+  --font-sans: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  /* Números usam a mesma família, com algarismos tabulares (classe .tabular). */
+  --font-mono: var(--font-sans);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
 
-    /* No escuro o botão principal inverte: papel com texto grafite (como o ícone claro). */
-    --primary: #f5f5f7;
-    --on-primary: var(--brand-graphite);
-    --accent: oklch(0.5 0.15 150);
+    /* No escuro o botão principal inverte: papel com texto navy. */
+    --primary: #eceef7;
+    --on-primary: var(--brand-ink);
+    --accent: #2f9e78;
     --accent-text: #ffffff;
+    --accent-tint: rgba(63, 199, 154, 0.14);
+    --accent-ink: #6fdcb4;
+    --row-selected: rgba(236, 238, 247, 0.07);
+    --nav-selected: #262a52;
+    --on-nav-selected: #ffffff;
 
-    --label: #ededed;
-    --secondary-label: #8e8e93;
-    --tertiary-label: #5c5c61;
-    --separator: rgba(255, 255, 255, 0.08);
-    --window-background: #232328;
-    --content-background: #161618;
-    --control-background: #1c1c1e;
-    --grouped-background: #0e0e10;
-    --alternating-row: rgba(255, 255, 255, 0.025);
-    --quaternary-fill: rgba(255, 255, 255, 0.05);
-    --tertiary-fill: rgba(255, 255, 255, 0.09);
-    --sidebar-background: rgba(22, 22, 24, 0.88);
-    --toolbar-background: rgba(22, 22, 24, 0.85);
-    --sheet-backdrop: rgba(0, 0, 0, 0.45);
-    --shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.6);
-    --shadow-control: 0 0 0 1px rgba(255, 255, 255, 0.07);
-    --shadow-field: 0 0 0 1px rgba(255, 255, 255, 0.14);
+    --label: #eceef7;
+    --secondary-label: #a3a8bf;
+    --tertiary-label: #6e7390;
+    --separator: rgba(236, 238, 247, 0.08);
+    --window-background: #0d0e1c;
+    --content-background: #0d0e1c;
+    --control-background: #161830;
+    --grouped-background: #0d0e1c;
+    --field-background: #1f223d;
+    --alternating-row: rgba(236, 238, 247, 0.02);
+    --quaternary-fill: rgba(236, 238, 247, 0.05);
+    --tertiary-fill: rgba(236, 238, 247, 0.09);
+    --sidebar-background: rgba(13, 14, 28, 0.9);
+    --toolbar-background: rgba(13, 14, 28, 0.86);
+    --sheet-backdrop: rgba(4, 4, 14, 0.55);
+    --shadow-panel: 0 0 0 1px rgba(236, 238, 247, 0.08), 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+    --shadow-card: 0 0 0 1px rgba(236, 238, 247, 0.04);
+    --shadow-control: 0 0 0 1px rgba(236, 238, 247, 0.1);
+    --shadow-field: inset 0 0 0 1px rgba(236, 238, 247, 0.04);
+    --shadow-nav: 0 0 0 1px rgba(236, 238, 247, 0.06), 0 8px 18px -10px rgba(0, 0, 0, 0.8);
 
-    --system-red: var(--brand-red);
-    --system-green: var(--brand-green);
+    --system-red: #ff8a75;
+    --system-green: #6fdcb4;
+    --income-tint: rgba(63, 199, 154, 0.14);
+    --expense-tint: rgba(255, 138, 117, 0.13);
+    --expense-ink: #ff9f8d;
+    --warning-tint: rgba(242, 112, 15, 0.16);
+    --warning-ink: #ffb27a;
+    --info-tint: rgba(91, 131, 255, 0.16);
+    --info-ink: #a9c0ff;
 
-    --chart-primary: var(--brand-aluminum);
-    --chart-primary-muted: #48484a;
+    --mark-bg-top: #2b2d58;
+    --mark-bg-bottom: #15162f;
+    --mark-dot-1: #5adba9;
+    --mark-dot-2: #34c08e;
+    --mark-cursor: #ffffff;
+    --mark-shadow: rgba(0, 0, 0, 0.45);
+    --mark-glass-top: 0.2;
+    --mark-glass-bottom: 0.1;
+    --mark-rim-1: 0.65;
+    --mark-rim-2: 0.06;
+    --mark-rim-3: 0.35;
+
+    --chart-primary: #b7c3ec;
+    --chart-primary-muted: #2a2d4d;
     --chart-series-1: #3987e5;
     --chart-series-2: #d95926;
     --chart-series-3: #199e70;
     --chart-series-4: #c98500;
     --chart-series-5: #d55181;
     --chart-series-6: #008300;
-    --chart-grid: #2c2c2e;
-    --chart-axis: #8e8e93;
+    --chart-gain: #6fdcb4;
+    --chart-loss: #ff8a75;
+    --chart-grid: #23264a;
+    --chart-axis: #8d92ad;
   }
 }
 

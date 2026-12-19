@@ -17,10 +17,15 @@ export function EmptyState({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-      {visual ?? (Icon && <Icon size={40} strokeWidth={1.25} className="mb-1 text-label-tertiary" />)}
-      <h2 className="text-[20px] font-semibold tracking-[-0.03em]">{title}</h2>
+      {visual ??
+        (Icon && (
+          <span className="mb-3 inline-flex size-16 items-center justify-center rounded-[22px] bg-control-bg text-label-secondary shadow-card">
+            <Icon size={28} strokeWidth={1.6} aria-hidden />
+          </span>
+        ))}
+      <h2 className="text-[22px] font-bold tracking-[-0.035em]">{title}</h2>
       <p className="max-w-sm text-label-secondary">{message}</p>
-      {action && <div className="mt-2">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   )
 }

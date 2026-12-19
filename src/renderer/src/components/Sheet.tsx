@@ -27,7 +27,7 @@ export function Sheet({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="no-drag fixed inset-0 z-40 flex justify-center bg-[var(--sheet-backdrop)] pt-[52px]"
+          className="no-drag fixed inset-0 z-40 flex justify-center bg-[var(--sheet-backdrop)] pt-[68px] backdrop-blur-[2px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -39,14 +39,14 @@ export function Sheet({
             aria-modal="true"
             aria-label={title}
             style={{ width, transformOrigin: 'top center' }}
-            className="h-fit overflow-hidden rounded-b-panel bg-window-bg shadow-panel"
+            className="h-fit overflow-hidden rounded-panel bg-control-bg shadow-panel"
             initial={{ y: -24, opacity: 0, scaleY: 0.96 }}
             animate={{ y: 0, opacity: 1, scaleY: 1 }}
             exit={{ y: -16, opacity: 0, scaleY: 0.98 }}
             transition={spring}
           >
-            <div className="p-5">
-              <h2 className="mb-3 text-base font-semibold">{title}</h2>
+            <div className="p-6">
+              <h2 className="mb-2 text-[19px] font-bold tracking-[-0.03em]">{title}</h2>
               {children}
             </div>
           </motion.div>

@@ -7,7 +7,7 @@ interface Option<T extends string | number> {
   label: string
 }
 
-/** Segmented control do macOS: o "pill" selecionado desliza entre as opções. */
+/** Segmented control: a pílula branca selecionada desliza entre as opções. */
 export function SegmentedControl<T extends string | number>({
   options,
   value,
@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string | number>({
 }) {
   const layoutId = useId()
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="no-drag inline-flex h-[24px] rounded-control bg-fill-tertiary p-[2px]">
+    <div role="radiogroup" aria-label={ariaLabel} className="no-drag inline-flex h-9 rounded-control bg-field-bg p-[3px]">
       {options.map((option) => {
         const selected = option.value === value
         return (
@@ -31,13 +31,13 @@ export function SegmentedControl<T extends string | number>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`relative px-3 text-sm font-medium ${selected ? 'text-label' : 'text-label-secondary'}`}
+            className={`relative rounded-[9px] px-3.5 text-sm font-semibold transition-colors ${selected ? 'text-label' : 'text-label-secondary hover:text-label'}`}
           >
             {selected && (
               <motion.span
                 layoutId={layoutId}
                 transition={spring}
-                className="absolute inset-0 rounded-[5px] bg-control-bg shadow-control"
+                className="absolute inset-0 rounded-[9px] bg-control-bg shadow-nav"
               />
             )}
             <span className="relative">{option.label}</span>

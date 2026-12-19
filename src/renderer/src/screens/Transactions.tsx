@@ -12,7 +12,9 @@ import {
   Wand2,
   X
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { Chip } from '../components/Card'
+import { Toast } from '../components/Toast'
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import type { Account, Category, Transaction, TransactionFilter } from '@shared/types'
 import { CategoryLabel } from '../components/CategoryLabel'
 import { Button, IconButton, Select, TextField } from '../components/controls'
@@ -21,7 +23,7 @@ import { Popover } from '../components/Popover'
 import { Toolbar } from '../components/Toolbar'
 import type { TransactionsFilter } from '../components/Sidebar'
 import { formatDate, formatMoney, formatMonthLong, formatMonthTitle } from '../lib/format'
-import { softSpring, spring } from '../lib/motion'
+import { softSpring } from '../lib/motion'
 import { errorMessage, useAsync } from '../lib/useAsync'
 
 type SortKey = 'date' | 'description' | 'category' | 'amount'
@@ -65,7 +67,7 @@ function compare(a: Transaction, b: Transaction, key: SortKey, categoryName: (id
 
 function Amount({ cents, className = '' }: { cents: number; className?: string }) {
   return (
-    <span className={`tabular ${cents > 0 ? 'text-income' : ''} ${className}`}>
+    <span className={`tabular font-semibold ${cents > 0 ? 'text-income' : ''} ${className}`}>
       {cents > 0 ? '+' : ''}
       {formatMoney(cents)}
     </span>
@@ -225,11 +227,7 @@ export function Transactions({
     }
   }
 
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(null), 4000)
-    return () => clearTimeout(timer)
-  }, [notice])
+  const clearNotice = useCallback(() => setNotice(null), [])
 
   const header = (key: SortKey, label: string, align: 'left' | 'right' = 'left') => {
     const active = sort.key === key
@@ -238,15 +236,15 @@ export function Transactions({
       <th
         scope="col"
         aria-sort={active ? (sort.ascending ? 'ascending' : 'descending') : 'none'}
-        className={`sticky top-0 z-10 border-b border-[var(--separator)] bg-content-bg px-3 py-1 font-medium text-label-secondary ${align === 'right' ? 'text-right' : 'text-left'}`}
+        className={`sticky top-0 z-10 bg-grouped-bg px-4 pb-2 pt-1 text-sm font-semibold text-label-secondary first:pl-5 last:pr-5 ${align === 'right' ? 'text-right' : 'text-left'}`}
       >
         <button
           type="button"
           onClick={() => setSort({ key, ascending: active ? !sort.ascending : key !== 'date' && key !== 'amount' })}
-          className={`inline-flex items-center gap-0.5 ${align === 'right' ? 'flex-row-reverse' : ''} ${active ? 'text-label' : ''}`}
+          className={`inline-flex items-center gap-1 rounded-md hover:text-label ${align === 'right' ? 'flex-row-reverse' : ''} ${active ? 'text-label' : ''}`}
         >
           {label}
-          <Icon size={12} className={active ? 'opacity-100' : 'opacity-0'} />
+          <Icon size={14} strokeWidth={2.2} aria-hidden className={active ? 'opacity-100' : 'opacity-0'} />
         </button>
       </th>
     )
@@ -258,11 +256,11 @@ export function Transactions({
   return (
     <>
       <Toolbar
+        eyebrow={list.data ? `${rows.length} transações · saldo ${formatMoney(total)}` : account ? account.institution : undefined}
         title={account ? account.name : 'Transações'}
-        subtitle={list.data ? `${rows.length} transações · saldo ${formatMoney(total)}` : undefined}
       >
         <div className="relative">
-          <Search size={13} className="pointer-events-none absolute left-2.5 top-[7px] text-label-tertiary" />
+          <Search size={16} strokeWidth={1.8} aria-hidden className="pointer-events-none absolute left-3 top-[10px] text-label-secondary" />
           <TextField
             ref={searchRef}
             value={search}
@@ -270,7 +268,7 @@ export function Transactions({
             onKeyDown={(event) => event.key === 'Escape' && setSearch('')}
             placeholder="Buscar"
             aria-label="Buscar transações"
-            className="w-52 pl-7"
+            className="w-64 pl-9"
           />
         </div>
         <Popover
@@ -279,22 +277,25 @@ export function Transactions({
               onClick={toggle}
               aria-label="Filtros"
               aria-expanded={open}
-              className={activeFilters ? 'text-accent' : ''}
+              className={activeFilters ? 'text-label' : ''}
             >
-              <SlidersHorizontal size={16} strokeWidth={1.5} />
-              {activeFilters > 0 && <span className="text-xs font-semibold">{activeFilters}</span>}
+              <SlidersHorizontal size={18} strokeWidth={1.8} />
+              {activeFilters > 0 && (
+                <span className="tabular rounded-full bg-accent-tint px-1.5 text-xs font-bold text-accent-ink">{activeFilters}</span>
+              )}
             </IconButton>
           )}
         >
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-            <label htmlFor="group-by" className="text-label-secondary">
+          <p className="mb-3 text-[15px] font-bold">Filtros</p>
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5">
+            <label htmlFor="group-by" className="text-sm font-semibold text-label-secondary">
               Agrupar por
             </label>
             <Select id="group-by" value={groupBy} onChange={(event) => setGroupBy(event.target.value as GroupBy)}>
               <option value="statement">Mês da fatura</option>
               <option value="purchase">Mês da compra</option>
             </Select>
-            <label htmlFor="filter-month" className="text-label-secondary">
+            <label htmlFor="filter-month" className="text-sm font-semibold text-label-secondary">
               Competência
             </label>
             <Select id="filter-month" value={month} onChange={(event) => setMonth(event.target.value)}>
@@ -305,7 +306,7 @@ export function Transactions({
                 </option>
               ))}
             </Select>
-            <label htmlFor="filter-category" className="text-label-secondary">
+            <label htmlFor="filter-category" className="text-sm font-semibold text-label-secondary">
               Categoria
             </label>
             <Select
@@ -326,6 +327,7 @@ export function Transactions({
             <div className="mt-3 flex justify-end">
               <Button
                 variant="plain"
+                size="small"
                 onClick={() => {
                   setMonth('')
                   setCategoryFilter('')
@@ -341,13 +343,27 @@ export function Transactions({
           aria-label={inspectorOpen ? 'Ocultar inspetor' : 'Mostrar inspetor'}
           aria-pressed={inspectorOpen}
         >
-          <PanelRight size={16} strokeWidth={1.5} />
+          <PanelRight size={18} strokeWidth={1.8} />
         </IconButton>
       </Toolbar>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-auto">
+      <div className="flex min-h-0 flex-1 bg-grouped-bg">
+        <div className="min-w-0 flex-1 overflow-auto px-6 pb-8">
+          {activeFilters > 0 && (
+            <div className="flex flex-wrap items-center gap-2 px-2 pb-3 pt-1" aria-label="Filtros ativos">
+              {month && (
+                <FilterChip label={formatMonthTitle(month)} onRemove={() => setMonth('')} />
+              )}
+              {categoryFilter && (
+                <FilterChip
+                  label={categoryFilter === UNCATEGORIZED ? 'Sem categoria' : categoryName(Number(categoryFilter))}
+                  onRemove={() => setCategoryFilter('')}
+                />
+              )}
+            </div>
+          )}
           {list.error && <p className="p-4 text-expense">{list.error}</p>}
+          {!list.data && list.loading && <TableSkeleton />}
           {noData ? (
             <EmptyState
               icon={Inbox}
@@ -367,6 +383,7 @@ export function Transactions({
             />
           ) : (
             <table className="w-full border-separate border-spacing-0">
+              <caption className="sr-only">Transações agrupadas por mês</caption>
               <thead>
                 <tr>
                   {header('date', 'Data')}
@@ -375,7 +392,7 @@ export function Transactions({
                   {!accountId && (
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 border-b border-[var(--separator)] bg-content-bg px-3 py-1 text-left font-medium text-label-secondary"
+                      className="sticky top-0 z-10 bg-grouped-bg px-4 pb-2 pt-1 text-left text-sm font-semibold text-label-secondary"
                     >
                       Conta
                     </th>
@@ -391,26 +408,28 @@ export function Transactions({
                       <th
                         scope="rowgroup"
                         colSpan={columnCount}
-                        className="sticky top-[25px] z-[5] border-b border-[var(--separator)] bg-window-bg/95 px-0 text-left font-normal backdrop-blur"
+                        className="sticky top-[30px] z-[5] bg-grouped-bg px-0 pb-2 pt-3 text-left font-normal"
                       >
                         <button
                           type="button"
                           onClick={() => toggleMonth(group.month)}
                           aria-expanded={!isCollapsed}
-                          className="flex h-8 w-full items-center gap-2 px-3"
+                          className="press flex h-10 w-full items-center gap-3 rounded-control px-2 hover:bg-fill-quaternary"
                         >
                           <ChevronRight
-                            size={13}
+                            size={16}
+                            strokeWidth={2}
+                            aria-hidden
                             className={`shrink-0 text-label-secondary transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
                           />
-                          <span className="font-semibold">{formatMonthTitle(group.month)}</span>
-                          <span className="text-sm text-label-secondary">
+                          <span className="text-[17px] font-bold tracking-[-0.02em]">{formatMonthTitle(group.month)}</span>
+                          <span className="text-sm font-medium text-label-secondary">
                             {group.rows.length} transaç{group.rows.length === 1 ? 'ão' : 'ões'}
                           </span>
-                          <span className="tabular ml-auto flex items-baseline gap-3 text-sm">
-                            <span className="text-label-secondary">saídas {formatMoney(group.outCents)}</span>
-                            <span className="text-label-secondary">entradas {formatMoney(group.inCents)}</span>
-                            <span className="font-semibold">saldo {formatMoney(group.outCents + group.inCents)}</span>
+                          <span className="tabular ml-auto flex items-center gap-2 text-sm">
+                            <Chip tone="expense">saídas {formatMoney(group.outCents)}</Chip>
+                            <Chip tone="income">entradas {formatMoney(group.inCents)}</Chip>
+                            <span className="pl-1 font-bold">saldo {formatMoney(group.outCents + group.inCents)}</span>
                           </span>
                         </button>
                       </th>
@@ -418,28 +437,36 @@ export function Transactions({
                     {!isCollapsed &&
                       group.rows.map((row, index) => {
                         const isSelected = row.id === selectedId
+                        // Cada mês vira um cartão: cantos arredondados na primeira e na última linha.
+                        const edge =
+                          (index === 0 ? ' [&>td:first-child]:rounded-tl-[20px] [&>td:last-child]:rounded-tr-[20px]' : '') +
+                          (index === group.rows.length - 1
+                            ? ' [&>td:first-child]:rounded-bl-[20px] [&>td:last-child]:rounded-br-[20px]'
+                            : '')
                         return (
                           <tr
                             key={row.id}
                             id={`tx-${row.id}`}
                             onClick={() => setSelectedId(row.id)}
                             aria-selected={isSelected}
-                            className={`h-6 ${isSelected ? 'bg-accent text-white [&_*]:!text-white' : index % 2 ? 'bg-row-alt' : ''}`}
+                            className={`group/row h-11 [&>td]:transition-colors ${isSelected ? '[&>td]:bg-[linear-gradient(var(--row-selected),var(--row-selected)),linear-gradient(var(--control-background),var(--control-background))] [&>td:first-child]:shadow-[inset_3px_0_0_var(--label)]' : '[&>td]:bg-control-bg hover:[&>td]:bg-row-alt'}${edge} ${index > 0 ? '[&>td]:border-t [&>td]:border-[var(--separator)]' : ''}`}
                           >
-                            <td className="tabular whitespace-nowrap px-3 text-label-secondary">
+                            <td className="tabular whitespace-nowrap pl-5 pr-4 text-sm font-medium text-label-secondary">
                               {formatDate(row.date)}
                             </td>
-                            <td className="max-w-0 w-1/2 px-3">
-                              <span className="block truncate" title={row.descriptionRaw}>
-                                {row.descriptionRaw}
+                            <td className="max-w-0 w-1/2 px-4">
+                              <span className="flex min-w-0 items-center gap-2" title={row.descriptionRaw}>
+                                <span className="truncate font-semibold">
+                                  {row.descriptionRaw}
+                                </span>
                                 {row.installmentTotal && (
-                                  <span className="tabular ml-1.5 text-label-secondary">
+                                  <span className="tabular shrink-0 rounded-full bg-field-bg px-2 py-0.5 text-xs font-bold text-label-secondary">
                                     {row.installmentCurrent}/{row.installmentTotal}
                                   </span>
                                 )}
                               </span>
                             </td>
-                            <td className="px-1.5">
+                            <td className="px-2.5">
                               <CategoryPicker
                                 value={row.categoryId}
                                 categories={categories}
@@ -448,9 +475,9 @@ export function Transactions({
                               />
                             </td>
                             {!accountId && (
-                              <td className="max-w-[160px] truncate px-3 text-label-secondary">{row.accountName}</td>
+                              <td className="max-w-[180px] truncate px-4 text-sm text-label-secondary">{row.accountName}</td>
                             )}
-                            <td className="whitespace-nowrap px-3 text-right">
+                            <td className="whitespace-nowrap pl-4 pr-5 text-right">
                               <Amount cents={row.amountCents} />
                             </td>
                           </tr>
@@ -467,13 +494,14 @@ export function Transactions({
           {inspectorOpen && (
             <motion.aside
               aria-label="Detalhes da transação"
-              className="shrink-0 overflow-hidden border-l border-[var(--separator)] bg-window-bg"
+              className="shrink-0 overflow-hidden"
               initial={{ width: 0 }}
-              animate={{ width: 280 }}
+              animate={{ width: 340 }}
               exit={{ width: 0 }}
               transition={softSpring}
             >
-              <div className="w-[280px] p-4">
+              <div className="h-full w-[340px] overflow-y-auto pb-6 pr-6 pt-[30px]">
+                <div className="rounded-panel bg-control-bg p-6 shadow-card">
                 {selected ? (
                   <Inspector
                     transaction={selected}
@@ -481,32 +509,22 @@ export function Transactions({
                     onChange={(value) => void recategorize(selected, value)}
                   />
                 ) : (
-                  <p className="pt-8 text-center text-label-secondary">Selecione uma transação</p>
+                  <div className="flex flex-col items-center gap-3 py-10 text-center">
+                    <span className="inline-flex size-12 items-center justify-center rounded-[16px] bg-field-bg text-label-secondary">
+                      <PanelRight size={22} strokeWidth={1.6} aria-hidden />
+                    </span>
+                    <p className="font-semibold">Nenhuma selecionada</p>
+                    <p className="text-sm text-label-secondary">Clique numa linha ou use as setas para ver os detalhes aqui.</p>
+                  </div>
                 )}
+                </div>
               </div>
             </motion.aside>
           )}
         </AnimatePresence>
       </div>
 
-      <AnimatePresence>
-        {notice && (
-          <motion.div
-            role="status"
-            className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex max-w-[80%] -translate-x-1/2 items-center gap-2 rounded-panel bg-window-bg px-3 py-2 shadow-panel"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={spring}
-          >
-            <Wand2 size={14} className="shrink-0 text-accent" />
-            <span className="truncate">{notice}</span>
-            <IconButton onClick={() => setNotice(null)} aria-label="Fechar aviso" className="h-5 min-w-5">
-              <X size={12} />
-            </IconButton>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Toast message={notice} onClose={clearNotice} />
     </>
   )
 }
@@ -524,7 +542,7 @@ function CategoryPicker({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="relative flex h-5 max-w-[200px] items-center rounded-[5px] px-1.5 hover:bg-fill-quaternary">
+    <label className="relative flex h-8 max-w-[210px] items-center rounded-full px-2.5 text-sm font-medium hover:bg-field-bg">
       <CategoryLabel category={value === null ? undefined : categoriesById.get(value)} />
       <select
         aria-label="Categoria"
@@ -570,19 +588,23 @@ function Inspector({
 
   return (
     <div>
-      <p className="mb-1 select-text break-words font-semibold">{transaction.descriptionRaw}</p>
-      <Amount cents={transaction.amountCents} className="text-[22px] font-semibold leading-7" />
+      <p className="select-text break-words text-[15px] font-bold leading-5">{transaction.descriptionRaw}</p>
+      <div className="metric mt-3 text-[40px]">
+        <Amount cents={transaction.amountCents} className="!font-light" />
+      </div>
 
-      <dl className="mt-4 divide-y divide-[var(--separator)] rounded-panel bg-control-bg px-3 shadow-control">
+      <dl className="mt-5 divide-y divide-[var(--separator)] rounded-tile bg-grouped-bg px-4">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 py-1.5">
-            <dt className="text-label-secondary">{label}</dt>
-            <dd className="tabular truncate text-right">{value}</dd>
+          <div key={label} className="flex justify-between gap-3 py-2.5 text-sm">
+            <dt className="shrink-0 font-semibold text-label-secondary">{label}</dt>
+            <dd className="tabular min-w-0 text-right font-medium">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
 
-      <label htmlFor="inspector-category" className="mb-1 mt-4 block text-sm font-semibold text-label-secondary">
+      <label htmlFor="inspector-category" className="mb-1.5 mt-5 block text-sm font-bold">
         Categoria
       </label>
       <Select
@@ -599,14 +621,43 @@ function Inspector({
         ))}
       </Select>
       {source && (
-        <p className="mt-1.5 flex items-center gap-1 text-xs text-label-secondary">
-          {source.icon && <source.icon size={11} />}
-          Definida por: {source.text}
-        </p>
+        <div className="mt-2.5">
+          <Chip tone={transaction.categorySource === 'ai' ? 'info' : 'neutral'} icon={source.icon ?? undefined}>
+            Definida por: {source.text}
+          </Chip>
+        </div>
       )}
-      <p className="mt-3 text-xs text-label-secondary">
+      <p className="mt-3 text-sm leading-5 text-label-secondary">
         Ao corrigir, o app cria uma regra para “{transaction.descriptionNorm}” e aplica às transações iguais.
       </p>
+    </div>
+  )
+}
+
+/** Filtro ativo em pílula, com botão para remover. */
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1 rounded-full bg-control-bg pl-3 pr-1 text-sm font-semibold shadow-card">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remover filtro ${label}`}
+        className="press inline-flex size-6 items-center justify-center rounded-full text-label-secondary hover:bg-field-bg hover:text-label"
+      >
+        <X size={13} strokeWidth={2.2} aria-hidden />
+      </button>
+    </span>
+  )
+}
+
+/** Esqueleto da tabela enquanto a lista carrega. */
+function TableSkeleton() {
+  return (
+    <div className="space-y-2 pt-10" aria-busy="true" aria-label="Carregando transações">
+      {Array.from({ length: 8 }, (_, index) => (
+        <div key={index} className="skeleton h-11 rounded-tile" />
+      ))}
     </div>
   )
 }

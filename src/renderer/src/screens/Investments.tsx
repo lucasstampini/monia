@@ -30,6 +30,8 @@ import { EmptyState } from '../components/EmptyState'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { Sheet } from '../components/Sheet'
 import { Toolbar } from '../components/Toolbar'
+import { Aura } from '../components/Aura'
+import { Chip, Panel, SplitMoney, type Tone } from '../components/Card'
 import { formatContractRate, formatDate, formatMoney, formatMoneyCompact, formatPercent } from '../lib/format'
 import { softSpring } from '../lib/motion'
 import { errorMessage, useAsync } from '../lib/useAsync'
@@ -37,55 +39,6 @@ import { useThemeColors } from '../lib/useThemeColors'
 
 const CLASS_LABEL = Object.fromEntries(KRAKEN_CLASSES.map((c) => [c.key, c.label])) as Record<KrakenClass, string>
 const AUTO = 'auto'
-
-function Panel({
-  title,
-  subtitle,
-  action,
-  children
-}: {
-  title: React.ReactNode
-  subtitle?: string
-  action?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <section className="rounded-panel bg-control-bg p-4 shadow-control">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          {subtitle && <p className="text-sm text-label-secondary">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  )
-}
-
-function StatTile({
-  label,
-  value,
-  detail,
-  tone
-}: {
-  label: string
-  value: string
-  detail?: string
-  tone?: 'up' | 'down'
-}) {
-  return (
-    <div className="rounded-panel bg-control-bg px-4 py-3 shadow-control">
-      <div className="text-sm text-label-secondary">{label}</div>
-      <div
-        className={`tabular mt-1 text-[22px] font-medium leading-7 ${tone === 'up' ? 'text-income' : tone === 'down' ? 'text-expense' : ''}`}
-      >
-        {value}
-      </div>
-      {detail && <div className="mt-0.5 text-xs text-label-secondary">{detail}</div>}
-    </div>
-  )
-}
 
 export function Investments({ dataVersion, onSync }: { dataVersion: number; onSync: () => void }) {
   const [version, setVersion] = useState(0)
@@ -124,8 +77,8 @@ export function Investments({ dataVersion, onSync }: { dataVersion: number; onSy
   return (
     <>
       <Toolbar
+        eyebrow={lastUpdate ? `Posição de ${formatDate(lastUpdate)}, informada pela instituição` : undefined}
         title="Investimentos"
-        subtitle={lastUpdate ? `Posição de ${formatDate(lastUpdate)}, informada pela instituição` : undefined}
       >
         <SegmentedControl
           ariaLabel="Visualização"
@@ -137,48 +90,60 @@ export function Investments({ dataVersion, onSync }: { dataVersion: number; onSy
           onChange={setView}
         />
       </Toolbar>
-      <div className="flex-1 overflow-y-auto bg-grouped-bg p-5">
+      <div className="flex-1 overflow-y-auto bg-grouped-bg px-8 pb-10 pt-2">
         {overview.error && <p className="mb-4 text-expense">{overview.error}</p>}
+        {!data && overview.loading && (
+          <div className="mx-auto max-w-[1200px] space-y-5" aria-busy="true" aria-label="Carregando investimentos">
+            <div className="skeleton h-[280px] rounded-hero" />
+            <div className="skeleton h-[260px] rounded-panel" />
+          </div>
+        )}
         {data && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={softSpring}
-            className="mx-auto max-w-[1100px] space-y-4"
+            className="mx-auto max-w-[1200px] space-y-5"
           >
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-              <StatTile
-                label="Patrimônio"
-                value={formatMoney(data.totalCents)}
-                detail={`${data.investments.length} posições`}
-              />
-              <StatTile
-                label="Valor aplicado"
-                value={formatMoney(data.investedCents)}
-                detail="Quando a instituição informa"
-              />
-              <StatTile
-                label="Rendimento"
-                value={formatMoney(data.profitCents)}
-                detail={
-                  profitPercent !== null
-                    ? `${formatPercent(Math.round(profitPercent * 100) / 100)} sobre o aplicado`
-                    : undefined
-                }
-                tone={data.profitCents > 0 ? 'up' : data.profitCents < 0 ? 'down' : undefined}
-              />
-              <StatTile
-                label="Rentabilidade 12 meses"
-                value={weighted12m !== null ? formatPercent(weighted12m) : '—'}
-                detail="Média ponderada pelo saldo"
-              />
-            </div>
+            <Aura tone="growth" className="rounded-hero">
+              <div className="grid gap-8 p-8 lg:grid-cols-[1fr_300px]">
+                <div className="flex min-w-0 flex-col justify-between gap-8">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[15px] font-semibold">Patrimônio investido</span>
+                    <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-sm font-semibold">
+                      {data.investments.length} posições
+                    </span>
+                  </div>
+                  <div>
+                    <div className="metric whitespace-nowrap text-[80px]">
+                      <SplitMoney formatted={formatMoney(data.totalCents)} />
+                    </div>
+                    <p className="mt-3 text-[15px] text-white/90">
+                      {data.profitCents >= 0 ? '+' : ''}
+                      {formatMoney(data.profitCents)} de rendimento
+                      {profitPercent !== null && ` (${formatPercent(Math.round(profitPercent * 100) / 100)} sobre o aplicado)`}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid content-end gap-3">
+                  <GlassStat value={formatMoney(data.investedCents)} label="valor aplicado" />
+                  <GlassStat
+                    value={weighted12m !== null ? formatPercent(weighted12m) : '—'}
+                    label="rentabilidade 12 meses (ponderada)"
+                  />
+                  <GlassStat
+                    value={data.stats.largestName ? formatPercent(data.stats.largestPercent) : '—'}
+                    label={data.stats.largestName ? `na maior posição (${data.stats.largestName})` : 'maior posição'}
+                  />
+                </div>
+              </div>
+            </Aura>
 
             {view === 'positions' ? (
               <Holdings investments={data.investments} onChanged={reload} />
             ) : (
               <>
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-5 lg:grid-cols-2">
                   <Panel
                     title="Distribuição por classe"
                     subtitle={
@@ -196,9 +161,9 @@ export function Investments({ dataVersion, onSync }: { dataVersion: number; onSy
                         ? 'Carteira atual comparada às suas metas'
                         : 'Defina as metas de cada classe para comparar'
                     }
-                    action={
-                      <Button onClick={() => setEditingTargets(true)}>
-                        <Target size={13} /> {data.targetsDefined ? 'Editar metas' : 'Definir metas'}
+                    aside={
+                      <Button size="small" onClick={() => setEditingTargets(true)}>
+                        <Target size={15} strokeWidth={1.8} aria-hidden /> {data.targetsDefined ? 'Editar metas' : 'Definir metas'}
                       </Button>
                     }
                   >
@@ -212,7 +177,7 @@ export function Investments({ dataVersion, onSync }: { dataVersion: number; onSy
                   </Panel>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-5 lg:grid-cols-2">
                   <Panel title="Rendimento por classe" subtitle="Ganho acumulado informado pela instituição">
                     <ProfitByClassChart stats={data.stats} />
                   </Panel>
@@ -249,6 +214,16 @@ export function Investments({ dataVersion, onSync }: { dataVersion: number; onSy
         />
       )}
     </>
+  )
+}
+
+/** Vidro sobre a aura: número pequeno + rótulo. */
+function GlassStat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="min-w-0 rounded-tile border border-white/15 bg-[rgba(4,30,26,0.32)] px-4 py-3 backdrop-blur-sm">
+      <div className="tabular truncate text-[17px] font-semibold tracking-[-0.02em]">{value}</div>
+      <div className="truncate text-xs font-medium text-white/80">{label}</div>
+    </div>
   )
 }
 
@@ -302,10 +277,10 @@ function AllocationList({ allocation, targetsDefined }: { allocation: Allocation
   )
 }
 
-const PRIORITY_STYLE: Record<string, string> = {
-  alta: 'bg-[color-mix(in_srgb,var(--system-red)_15%,transparent)] text-expense',
-  media: 'bg-fill-tertiary text-label',
-  baixa: 'bg-fill-quaternary text-label-secondary'
+const PRIORITY_TONE: Record<string, Tone> = {
+  alta: 'expense',
+  media: 'warning',
+  baixa: 'neutral'
 }
 
 /** Sugestões geradas por IA, sempre identificadas como tal. Só são geradas quando o usuário pede. */
@@ -331,20 +306,21 @@ function AdvicePanel({ dataVersion }: { dataVersion: number }) {
   return (
     <Panel
       title={
-        <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={14} className="text-accent" /> O que olhar para investir
-          <span className="rounded-full bg-fill-tertiary px-1.5 py-px text-xs font-medium text-label-secondary">
+        <span className="inline-flex items-center gap-2">
+          O que olhar para investir
+          <Chip tone="info" icon={Sparkles}>
             Sugestão de IA
-          </span>
+          </Chip>
         </span>
       }
-      action={
-        <Button onClick={() => void generate()} disabled={loading}>
-          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> {current ? 'Atualizar' : 'Gerar'}
+      aside={
+        <Button size="small" onClick={() => void generate()} disabled={loading}>
+          <RefreshCw size={15} strokeWidth={1.8} aria-hidden className={loading ? 'animate-spin' : ''} />{' '}
+          {current ? 'Atualizar' : 'Gerar'}
         </Button>
       }
     >
-      <p className="mb-3 rounded-control bg-fill-quaternary px-2.5 py-2 text-xs text-label-secondary">
+      <p className="mb-4 rounded-tile bg-grouped-bg px-4 py-3 text-sm leading-5 text-label-secondary">
         Texto gerado por IA a partir de um resumo anônimo da carteira (só classes, totais, taxas e prazos), seguindo as
         classes KRAKEN e as suas metas. É material educativo, não recomendação de investimento: confira antes de
         decidir.
@@ -356,20 +332,14 @@ function AdvicePanel({ dataVersion }: { dataVersion: number }) {
       )}
       {!loading && current && (
         <>
-          <ul className="space-y-2.5">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {current.insights.map((insight, index) => (
-              <li key={index}>
-                <div className="flex items-start gap-2">
-                  <span
-                    className={`mt-px shrink-0 rounded-full px-1.5 text-[11px] font-medium ${PRIORITY_STYLE[insight.priority]}`}
-                  >
-                    {insight.priority === 'media' ? 'média' : insight.priority}
-                  </span>
-                  <div>
-                    <div className="font-medium">{insight.title}</div>
-                    <p className="text-sm text-label-secondary">{insight.detail}</p>
-                  </div>
-                </div>
+              <li key={index} className="flex flex-col gap-2 rounded-[20px] bg-grouped-bg p-4">
+                <Chip tone={PRIORITY_TONE[insight.priority] ?? 'neutral'} className="self-start">
+                  prioridade {insight.priority === 'media' ? 'média' : insight.priority}
+                </Chip>
+                <div className="font-bold">{insight.title}</div>
+                <p className="text-sm leading-5 text-label-secondary">{insight.detail}</p>
               </li>
             ))}
           </ul>
@@ -394,9 +364,9 @@ const CLASS_COLOR_TOKEN: Record<KrakenClass, keyof ReturnType<typeof useThemeCol
 
 function ChartTooltip({ title, value }: { title: string; value: string }) {
   return (
-    <div className="rounded-control bg-window-bg px-2.5 py-1.5 text-sm shadow-panel">
-      <div className="text-label-secondary">{title}</div>
-      <div className="tabular font-semibold">{value}</div>
+    <div className="rounded-tile bg-control-bg px-3 py-2 text-sm shadow-panel">
+      <div className="font-semibold text-label-secondary">{title}</div>
+      <div className="tabular text-[15px] font-bold">{value}</div>
     </div>
   )
 }
@@ -605,8 +575,8 @@ function HistoryChart({ history }: { history: InvestmentsOverview['history'] }) 
               const point = payload?.[0]?.payload as (typeof data)[number] | undefined
               if (!active || !point) return null
               return (
-                <div className="rounded-control bg-window-bg px-2.5 py-1.5 text-sm shadow-panel">
-                  <div className="text-label-secondary">{formatDate(point.date)}</div>
+                <div className="rounded-tile bg-control-bg px-3 py-2 text-sm shadow-panel">
+                  <div className="font-semibold text-label-secondary">{formatDate(point.date)}</div>
                   <div className="tabular font-semibold">{formatMoney(point.totalCents)}</div>
                 </div>
               )
@@ -648,31 +618,31 @@ function Holdings({ investments, onChanged }: { investments: Investment[]; onCha
   return (
     <Panel title="Posições" subtitle="A classe é sugerida pelo tipo do investimento; ajuste quando precisar">
       <table className="w-full text-left">
-        <thead className="text-xs text-label-secondary">
+        <thead className="text-sm text-label-secondary">
           <tr>
-            <th className="w-[34%] py-1 font-medium">Investimento</th>
-            <th className="px-2 py-1 font-medium">Taxa</th>
-            <th className="px-2 py-1 text-right font-medium">12 meses</th>
-            <th className="px-2 py-1 font-medium">Vencimento</th>
-            <th className="px-2 py-1 text-right font-medium">Rendimento</th>
-            <th className="px-2 py-1 text-right font-medium">Saldo</th>
-            <th className="py-1 pl-2 font-medium">Classe</th>
+            <th className="w-[34%] py-2 font-semibold">Investimento</th>
+            <th className="px-2 py-2 font-semibold">Taxa</th>
+            <th className="px-2 py-2 text-right font-semibold">12 meses</th>
+            <th className="px-2 py-2 font-semibold">Vencimento</th>
+            <th className="px-2 py-2 text-right font-semibold">Rendimento</th>
+            <th className="px-2 py-2 text-right font-semibold">Saldo</th>
+            <th className="py-2 pl-2 font-semibold">Classe</th>
           </tr>
         </thead>
         {groups.map((group) => (
           <tbody key={group.key ?? 'none'}>
             <tr>
-              <th colSpan={7} className="pb-1 pt-3 text-left text-sm font-semibold">
+              <th colSpan={7} className="pb-2 pt-5 text-left text-[15px] font-bold">
                 {group.label}
-                <span className="tabular ml-2 font-normal text-label-secondary">
+                <span className="tabular ml-2 text-sm font-semibold text-label-secondary">
                   {formatMoney(group.items.reduce((s, i) => s + i.balanceCents, 0))}
                 </span>
               </th>
             </tr>
             {group.items.map((i) => (
               <tr key={i.id} className="border-t border-[var(--separator)]">
-                <td className="max-w-0 py-1.5 pr-2">
-                  <div className="truncate" title={i.name}>
+                <td className="max-w-0 py-3 pr-2">
+                  <div className="truncate font-semibold" title={i.name}>
                     {i.name}
                   </div>
                   <div className="truncate text-xs text-label-secondary">
@@ -693,8 +663,8 @@ function Holdings({ investments, onChanged }: { investments: Investment[]; onCha
                 >
                   {i.profitCents !== null ? formatMoney(i.profitCents) : '—'}
                 </td>
-                <td className="tabular whitespace-nowrap px-2 text-right font-medium">{formatMoney(i.balanceCents)}</td>
-                <td className="py-1.5 pl-2">
+                <td className="tabular whitespace-nowrap px-2 text-right font-semibold">{formatMoney(i.balanceCents)}</td>
+                <td className="py-3 pl-2">
                   <Select
                     aria-label={`Classe de ${i.name}`}
                     className="w-40"
@@ -767,11 +737,11 @@ function TargetsSheet({
           event.preventDefault()
           void save()
         }}
-        className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2"
+        className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2.5"
       >
         {KRAKEN_CLASSES.map((c) => (
           <label key={c.key} className="contents">
-            <span>{c.label}</span>
+            <span className="font-semibold">{c.label}</span>
             <span className="flex items-center gap-1">
               <TextField
                 type="number"
@@ -785,8 +755,8 @@ function TargetsSheet({
             </span>
           </label>
         ))}
-        <span className="mt-1 font-semibold">Total</span>
-        <span className={`tabular mt-1 pr-4 text-right font-semibold ${total === 100 ? '' : 'text-expense'}`}>
+        <span className="mt-2 border-t border-[var(--separator)] pt-3 font-bold">Total</span>
+        <span className={`tabular mt-2 border-t border-[var(--separator)] pr-5 pt-3 text-right font-bold ${total === 100 ? 'text-income' : 'text-expense'}`}>
           {total}%
         </span>
         {error && <p className="col-span-2 text-expense">{error}</p>}
