@@ -32,12 +32,13 @@ export function App() {
     })
   }, [])
 
-  const startSync = useCallback(async () => {
+  /** `automatic` = disparada pelo app ao abrir, não por um clique. */
+  const startSync = useCallback(async (automatic = false) => {
     setSyncOpen(true)
-    setSyncState({ status: 'running', step: 'Iniciando…', startedAt: Date.now() })
+    setSyncState({ status: 'running', step: 'Iniciando…', startedAt: Date.now(), automatic })
     try {
       const result = await window.api.sync()
-      setSyncState({ status: 'done', result })
+      setSyncState({ status: 'done', result, automatic })
       bumpData()
     } catch (error) {
       setSyncState({ status: 'failed', message: errorMessage(error) })
@@ -47,10 +48,29 @@ export function App() {
   useEffect(
     () =>
       window.api.onSyncProgress(({ step }) =>
-        setSyncState((state) => ({ status: 'running', step, startedAt: state.status === 'running' ? state.startedAt : Date.now() }))
+        setSyncState((state) =>
+          state.status === 'running' ? { ...state, step } : { status: 'running', step, startedAt: Date.now() }
+        )
       ),
     []
   )
+
+  // Ao abrir o app, sincroniza sozinho (uma vez por abertura), se a Pluggy já estiver configurada.
+  // O ref evita a segunda chamada do StrictMode e as recargas de `settings` depois do sync.
+  const autoSyncStarted = useRef(false)
+  useEffect(() => {
+    const current = settings.data
+    if (!current || autoSyncStarted.current) return
+    autoSyncStarted.current = true
+    if (current.pluggyConfigured && current.pluggyItemIds.length > 0) void startSync(true)
+  }, [settings.data, startSync])
+
+  // Sync automático que terminou sem avisos: o resumo fica um instante na tela e o sheet fecha sozinho.
+  useEffect(() => {
+    if (syncState.status !== 'done' || !syncState.automatic || syncState.result.errors.length > 0) return
+    const timer = setTimeout(() => setSyncOpen(false), 2500)
+    return () => clearTimeout(timer)
+  }, [syncState])
 
   const openSync = useCallback(() => {
     setSyncState((state) => (state.status === 'running' ? state : { status: 'idle' }))

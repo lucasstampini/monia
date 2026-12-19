@@ -7,3 +7,6 @@ dist/
 .env.*
 *.log
 *.tsbuildinfo
+
+# Arquivos que o Claude entrega na pasta (prints, prévias)
+Claude outputs/

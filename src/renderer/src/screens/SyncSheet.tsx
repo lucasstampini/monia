@@ -7,8 +7,8 @@ import { Sheet } from '../components/Sheet'
 
 export type SyncState =
   | { status: 'idle' }
-  | { status: 'running'; step: string; startedAt: number }
-  | { status: 'done'; result: SyncResult }
+  | { status: 'running'; step: string; startedAt: number; automatic?: boolean }
+  | { status: 'done'; result: SyncResult; automatic?: boolean }
   | { status: 'failed'; message: string }
 
 /** Tempo decorrido (m:ss), para saber se o sync está andando ou parado. */
@@ -66,6 +66,11 @@ export function SyncSheet({
 
       {state.status === 'running' && (
         <>
+          {state.automatic && (
+            <p className="mb-3 text-sm text-label-secondary">
+              Sincronizando automaticamente ao abrir a monia. Você pode continuar usando o app enquanto isso.
+            </p>
+          )}
           <div className="mb-4 flex items-center gap-3 rounded-tile bg-grouped-bg px-4 py-3" role="status" aria-live="polite">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-tint text-accent-ink">
               <Loader2 size={18} className="animate-spin" aria-hidden />
@@ -89,6 +94,9 @@ export function SyncSheet({
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 size={18} className="text-income" aria-hidden />
             <span className="font-semibold">Sincronização concluída.</span>
+            {state.automatic && state.result.errors.length === 0 && (
+              <span className="text-sm text-label-secondary">Fecha sozinho em instantes.</span>
+            )}
           </div>
           <div className="mb-4 grid grid-cols-3 gap-2.5">
             <Stat label="Novas" value={state.result.inserted} />
