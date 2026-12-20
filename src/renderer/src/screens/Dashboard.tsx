@@ -8,6 +8,7 @@ import { Hero } from '../components/Hero'
 import { MoniaMark } from '../components/Brand'
 import { Chip, IconTile, Panel, SplitMoney, type Tone } from '../components/Card'
 import { CategoryLabel } from '../components/CategoryLabel'
+import { FinancialAdvicePanel } from '../components/FinancialAdvicePanel'
 import { Button } from '../components/controls'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { Toolbar } from '../components/Toolbar'
@@ -111,6 +112,10 @@ export function Dashboard({
                 <ProjectionCard projection={data.projection} />
               </motion.div>
             </div>
+
+            <motion.div {...reveal(2)}>
+              <FinancialAdvicePanel dataVersion={dataVersion} />
+            </motion.div>
 
             {data.suggestions.length > 0 && (
               <motion.div {...reveal(2)}>

@@ -31,6 +31,7 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { Sheet } from '../components/Sheet'
 import { Toolbar } from '../components/Toolbar'
 import { Aura } from '../components/Aura'
+import { AiFooter, AiLoading, InsightCard, useAiProgress } from '../components/AiAdvice'
 import { Chip, Panel, SplitMoney, type Tone } from '../components/Card'
 import { formatContractRate, formatDate, formatMoney, formatMoneyCompact, formatPercent } from '../lib/format'
 import { softSpring } from '../lib/motion'
@@ -277,18 +278,12 @@ function AllocationList({ allocation, targetsDefined }: { allocation: Allocation
   )
 }
 
-const PRIORITY_TONE: Record<string, Tone> = {
-  alta: 'expense',
-  media: 'warning',
-  baixa: 'neutral'
-}
-
-/** Sugestões geradas por IA, sempre identificadas como tal. Só são geradas quando o usuário pede. */
 function AdvicePanel({ dataVersion }: { dataVersion: number }) {
   const stored = useAsync(() => window.api.getInvestmentAdvice(), [dataVersion])
   const [advice, setAdvice] = useState<InvestmentAdvice | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { step, seconds } = useAiProgress('investments', loading)
   const current = advice ?? stored.data ?? null
 
   async function generate() {
@@ -321,12 +316,12 @@ function AdvicePanel({ dataVersion }: { dataVersion: number }) {
       }
     >
       <p className="mb-4 rounded-tile bg-grouped-bg px-4 py-3 text-sm leading-5 text-label-secondary">
-        Texto gerado por IA a partir de um resumo anônimo da carteira (só classes, totais, taxas e prazos), seguindo as
-        classes KRAKEN e as suas metas. É material educativo, não recomendação de investimento: confira antes de
-        decidir.
+        Texto gerado por IA a partir de um resumo anônimo da carteira (só classes, totais, taxas e prazos) e da média
+        dos seus gastos, seguindo as classes KRAKEN e as suas metas. É material educativo, não recomendação de
+        investimento: confira antes de decidir.
       </p>
       {error && <p className="mb-2 text-sm text-expense">{error}</p>}
-      {loading && <p className="text-sm text-label-secondary">Analisando a carteira…</p>}
+      {loading && <AiLoading step={step} seconds={seconds} fallback="Analisando a carteira" />}
       {!loading && !current && !error && (
         <p className="text-sm text-label-secondary">Clique em Gerar para receber sugestões sobre a sua carteira.</p>
       )}
@@ -334,18 +329,15 @@ function AdvicePanel({ dataVersion }: { dataVersion: number }) {
         <>
           <ul className="grid gap-3 lg:grid-cols-2">
             {current.insights.map((insight, index) => (
-              <li key={index} className="flex flex-col gap-2 rounded-[20px] bg-grouped-bg p-4">
-                <Chip tone={PRIORITY_TONE[insight.priority] ?? 'neutral'} className="self-start">
-                  prioridade {insight.priority === 'media' ? 'média' : insight.priority}
-                </Chip>
-                <div className="font-bold">{insight.title}</div>
-                <p className="text-sm leading-5 text-label-secondary">{insight.detail}</p>
-              </li>
+              <InsightCard key={index} {...insight} />
             ))}
           </ul>
-          <p className="mt-3 text-xs text-label-tertiary">
-            Gerado por {current.provider} ({current.model}) em {formatDate(current.generatedAt.slice(0, 10))}
-          </p>
+          <AiFooter
+            provider={current.provider}
+            model={current.model}
+            generatedAt={current.generatedAt}
+            durationMs={current.durationMs}
+          />
         </>
       )}
     </Panel>
