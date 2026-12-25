@@ -4,6 +4,9 @@
 
 # monia
 
+[![CI](https://github.com/lucasstampini/monia/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasstampini/monia/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
 **money + IA, no seu computador.**
 
 Veja para onde vai o seu dinheiro, quanto vem na próxima fatura e onde dá para economizar.
@@ -200,3 +203,7 @@ Todo adaptador implementa a mesma interface; o pipeline não sabe de onde a tran
 - [x] Categorização por IA com anonimização
 - [x] Parcelas, projeção de faturas e assinaturas recorrentes
 - [ ] Import de PDF de fatura com extração por LLM
+
+## Licença
+
+[MIT](LICENSE). Pode usar, modificar e distribuir, mantendo o aviso de copyright.

@@ -2,6 +2,7 @@
   "name": "analise-de-gastos",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "App desktop pessoal para análise de fatura e gastos",
   "main": "./out/main/index.js",
   "scripts": {
