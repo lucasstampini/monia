@@ -64,7 +64,7 @@ describe('buildPortfolioSummary', () => {
   })
 
   it('prompt deixa claro que metas não foram definidas', () => {
-    expect(buildAdvicePrompt(buildPortfolioSummary(overview))).toContain('"targetsDefined": false')
+    expect(buildAdvicePrompt(buildPortfolioSummary(overview))).toContain('"targetsDefined":false')
   })
 })
 
@@ -83,5 +83,17 @@ describe('adviseInvestments', () => {
   it('resposta fora do formato vira erro, nada é mostrado', async () => {
     await expect(adviseInvestments(client('{"insights":[{"title":"x"}]}'), overview)).rejects.toThrow('formato inválido')
     await expect(adviseInvestments(client('texto solto'), overview)).rejects.toThrow('formato inválido')
+  })
+})
+
+describe('contexto dos gastos', () => {
+  it('leva gasto médio e reserva em meses de gasto quando há gastos', () => {
+    const withCash: InvestmentsOverview = {
+      ...overview,
+      allocation: [{ krakenClass: 'cash', label: 'Caixa e renda fixa', valueCents: 40_000_00, currentPercent: 100, targetPercent: 0, gapCents: 0 }]
+    }
+    const summary = buildPortfolioSummary(withCash, { averageMonthlyExpenseReais: 5000, averageMonthlyBalanceReais: 1000 })
+    expect(summary.spending).toEqual({ averageMonthlyExpenseReais: 5000, averageMonthlyBalanceReais: 1000, cashReserveMonths: 8 })
+    expect(buildPortfolioSummary(withCash).spending).toBeNull()
   })
 })

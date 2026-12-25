@@ -211,10 +211,14 @@ export interface InvestmentsOverview {
   stats: InvestmentStats
 }
 
+export type InsightPriority = 'alta' | 'media' | 'baixa'
+
 export interface InvestmentInsight {
   title: string
   detail: string
-  priority: 'alta' | 'media' | 'baixa'
+  /** Próximo passo concreto. Opcional: sugestões antigas, guardadas antes deste campo, não têm. */
+  action?: string
+  priority: InsightPriority
 }
 
 export interface InvestmentAdvice {
@@ -222,6 +226,49 @@ export interface InvestmentAdvice {
   generatedAt: string
   provider: string
   model: string
+  /** Quanto a IA levou para responder. */
+  durationMs?: number
+}
+
+// ---------- Panorama financeiro (IA) ----------
+
+export type FinancialTopic = 'poupanca' | 'categoria' | 'assinaturas' | 'parcelas' | 'reserva' | 'habito' | 'revisao' | 'renda'
+
+export interface FinancialInsight {
+  title: string
+  detail: string
+  /** Ação concreta, começando por um verbo. */
+  action: string
+  /** Economia ou ganho mensal estimado, conferido contra os números do resumo. Null = sem estimativa confiável. */
+  monthlyImpactCents: number | null
+  priority: InsightPriority
+  topic: FinancialTopic
+}
+
+export interface FinancialAdvice {
+  headline: string
+  insights: FinancialInsight[]
+  /** Último mês completo usado como referência (YYYY-MM). */
+  referenceMonth: string
+  generatedAt: string
+  provider: string
+  model: string
+  durationMs: number
+  /** Dicas descartadas por citarem números que não estavam no resumo. */
+  discarded: number
+}
+
+/** Etapa de uma análise de IA em andamento, para mostrar na tela. */
+export interface AiProgress {
+  task: 'financial' | 'investments'
+  step: string
+}
+
+export interface AiConnectionStatus {
+  ok: boolean
+  message: string
+  /** Modelos instalados (só Ollama). */
+  models?: string[]
 }
 
 export interface DashboardData {

@@ -1,14 +1,19 @@
 import { ipcMain, shell, type BrowserWindow } from 'electron'
 import { z } from 'zod'
 import { eventChannels, type InvokeApi } from '@shared/ipc'
-import { createClient, createProvider } from '../ai'
+import type { AiProgress } from '@shared/types'
+import { createClient, createProvider, testConnection } from '../ai'
+import { adviseFinances } from '../ai/financialAdvisor'
 import { adviseInvestments } from '../ai/investmentAdvisor'
+import * as adviceQueries from '../db/advice'
 import * as investmentQueries from '../db/investments'
 import type { Db } from '../db/client'
 import * as queries from '../db/queries'
 import { PluggyAdapter } from '../ingestion/pluggy/adapter'
 import { createLogger, logFilePath } from '../logger'
+import { today } from '../pipeline/normalize'
 import { runImport } from '../pipeline/run'
+import { buildFinancialSnapshot, type FinancialSnapshot } from '../pipeline/snapshot'
 import { getPluggyCredentials, getProviderConfig, getSettings, saveSettings, writeSetting } from '../settings'
 
 const log = createLogger('ipc')
@@ -59,6 +64,32 @@ type Handlers = { [K in keyof InvokeApi]: (...args: unknown[]) => ReturnType<Inv
 
 export function registerIpcHandlers(db: Db, getWindow: () => BrowserWindow | null): void {
   let syncing = false
+  const analyzing = new Set<AiProgress['task']>()
+
+  const progress = (task: AiProgress['task']) => (step: string) =>
+    getWindow()?.webContents.send(eventChannels.onAiProgress, { task, step } satisfies AiProgress)
+
+  /** Retrato dos gastos (7 meses: o atual e 6 completos) com a carteira, se houver. */
+  const snapshot = (): FinancialSnapshot => {
+    const investments = investmentQueries.getInvestmentsOverview(db)
+    return buildFinancialSnapshot({
+      dashboard: queries.getDashboard(db, 7),
+      categories: queries.listCategories(db),
+      investments: investments.totalCents > 0 ? investments : null,
+      today: today()
+    })
+  }
+
+  /** Uma análise de cada tipo por vez: clicar duas vezes não dispara duas chamadas à IA. */
+  const exclusive = async <T>(task: AiProgress['task'], run: () => Promise<T>): Promise<T> => {
+    if (analyzing.has(task)) throw new Error('Essa análise já está em andamento.')
+    analyzing.add(task)
+    try {
+      return await run()
+    } finally {
+      analyzing.delete(task)
+    }
+  }
 
   const handlers: Handlers = {
     getAppearance: () => ({ platform: process.platform }),
@@ -108,12 +139,41 @@ export function registerIpcHandlers(db: Db, getWindow: () => BrowserWindow | nul
       investmentQueries.setInvestmentClass(db, id.parse(investmentId), krakenClassSchema.nullable().parse(krakenClass)),
     saveAllocationTargets: (targets) => investmentQueries.saveAllocationTargets(db, targetsSchema.parse(targets)),
     getInvestmentAdvice: () => investmentQueries.getStoredAdvice(db),
-    generateInvestmentAdvice: async () => {
-      const client = createClient(getProviderConfig(db))
-      if (!client) throw new Error('Configure um provedor de IA em Configurações para gerar sugestões.')
-      const advice = await adviseInvestments(client, investmentQueries.getInvestmentsOverview(db))
-      investmentQueries.storeAdvice(db, advice)
-      return advice
+    generateInvestmentAdvice: () =>
+      exclusive('investments', async () => {
+        const client = createClient(getProviderConfig(db))
+        if (!client) throw new Error('Configure um provedor de IA em Configurações para gerar sugestões.')
+        const onStep = progress('investments')
+        onStep('Calculando a carteira e os gastos')
+        const { average3Months, incomeDetected } = snapshot()
+        const spending = {
+          averageMonthlyExpenseReais: average3Months.expenseReais,
+          averageMonthlyBalanceReais: incomeDetected ? average3Months.balanceReais : null
+        }
+        const advice = await adviseInvestments(client, investmentQueries.getInvestmentsOverview(db), spending, onStep)
+        investmentQueries.storeAdvice(db, advice)
+        return advice
+      }),
+    getFinancialAdvice: () => adviceQueries.getStoredFinancialAdvice(db),
+    generateFinancialAdvice: () =>
+      exclusive('financial', async () => {
+        const client = createClient(getProviderConfig(db))
+        if (!client) throw new Error('Configure um provedor de IA em Configurações para gerar a análise.')
+        const onStep = progress('financial')
+        onStep('Calculando os números do mês')
+        const advice = await adviseFinances(client, snapshot(), { onStep })
+        adviceQueries.storeFinancialAdvice(db, advice)
+        return advice
+      }),
+    testAiConnection: (input) => {
+      const form = settingsSchema.parse(input ?? {})
+      const saved = getProviderConfig(db)
+      return testConnection({
+        provider: form.aiProvider ?? saved.provider,
+        model: form.aiModel?.trim() ?? saved.model,
+        ollamaUrl: form.ollamaUrl ?? saved.ollamaUrl,
+        geminiApiKey: form.geminiApiKey?.trim() || saved.geminiApiKey
+      })
     },
     revealLogs: () => {
       const file = logFilePath()

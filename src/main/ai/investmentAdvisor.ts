@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { InvestmentAdvice, InvestmentsOverview, KrakenClass } from '@shared/types'
 import type { LLMClient } from './client'
+import { generateStructured } from './structured'
 
 /** Resumo que sai do app rumo à IA: só agregados. Nada de nome de produto, instituição ou conta. */
 export interface PortfolioSummary {
@@ -20,6 +21,15 @@ export interface PortfolioSummary {
     rates: string[]
     nearestDueDate: string | null
   }[]
+  /** Contexto dos gastos, para falar de reserva em meses de gasto. Null sem gastos suficientes. */
+  spending: { averageMonthlyExpenseReais: number; averageMonthlyBalanceReais: number | null; cashReserveMonths: number | null } | null
+}
+
+/** Médias dos últimos 3 meses completos, em reais (do panorama de gastos). */
+export interface SpendingContext {
+  averageMonthlyExpenseReais: number
+  /** Null quando não há entradas (só cartão conectado). */
+  averageMonthlyBalanceReais: number | null
 }
 
 const reais = (cents: number) => Math.round(cents) / 100
@@ -31,7 +41,7 @@ function describeRate(rate: number | null, rateType: string | null, fixed: numbe
 }
 
 /** Agrupa a carteira por classe + tipo + subtipo e descarta qualquer identificador. */
-export function buildPortfolioSummary(overview: InvestmentsOverview): PortfolioSummary {
+export function buildPortfolioSummary(overview: InvestmentsOverview, spending: SpendingContext | null = null): PortfolioSummary {
   const groups = new Map<string, PortfolioSummary['holdings'][number] & { weightedRate: number; ratedValue: number }>()
   for (const i of overview.investments) {
     const key = `${i.krakenClass ?? 'sem classe'}|${i.type}|${i.subtype ?? ''}`
@@ -76,31 +86,46 @@ export function buildPortfolioSummary(overview: InvestmentsOverview): PortfolioS
       ...group,
       valueReais: Math.round(group.valueReais * 100) / 100,
       twelveMonthRatePercent: ratedValue > 0 ? Math.round((weightedRate / ratedValue) * 100) / 100 : null
-    }))
+    })),
+    spending:
+      spending && spending.averageMonthlyExpenseReais > 0
+        ? {
+            ...spending,
+            cashReserveMonths:
+              Math.round(((overview.allocation.find((a) => a.krakenClass === 'cash')?.valueCents ?? 0) / 100 / spending.averageMonthlyExpenseReais) * 10) / 10
+          }
+        : null
   }
 }
 
+export const ADVICE_SYSTEM = [
+  'Você é um assistente de educação financeira para um investidor pessoa física no Brasil.',
+  'Ele organiza a carteira pela alocação KRAKEN, com 6 classes: caixa e renda fixa, FIIs e REITs,',
+  'ações Brasil, cripto, exterior e oportunidades. As metas percentuais de cada classe são definidas por ele.',
+  '',
+  'Diga o que ele deveria OLHAR antes de investir: distância de cada classe para a meta (onde aportar primeiro),',
+  'concentração, liquidez da reserva, vencimentos próximos, rentabilidade em 12 meses comparada entre as',
+  'próprias posições, e classes vazias.',
+  '',
+  'Regras:',
+  '- Responda em português, de 3 a 6 itens: "title" curto, "detail" com no máximo 2 frases e',
+  '  "action" com um próximo passo concreto, começando por um verbo.',
+  '- Use os números do resumo. Não invente dados que não estão nele (ex.: inflação, CDI atual, cotações).',
+  '- Não recomende ativos, fundos, tickers ou instituições específicas. Fale de classes e características.',
+  '- Se as metas não estiverem definidas (targetsDefined = false), o primeiro item deve pedir para defini-las.',
+  '- Se houver "spending", compare a reserva (caixa e renda fixa) com o gasto mensal: cashReserveMonths diz',
+  '  quantos meses de gasto ela cobre. Uma referência comum é de 3 a 6 meses. Se averageMonthlyBalanceReais',
+  '  for positivo, ele é quanto sobra por mês para aportar.',
+  '- Prioridade: "alta" para desvios grandes da meta, reserva curta ou riscos claros; "media" e "baixa" para o resto.'
+].join('\n')
+
 export function buildAdvicePrompt(summary: PortfolioSummary): string {
   return [
-    'Você é um assistente de educação financeira para um investidor pessoa física no Brasil.',
-    'Ele organiza a carteira pela alocação KRAKEN, com 6 classes: caixa e renda fixa, FIIs e REITs,',
-    'ações Brasil, cripto, exterior e oportunidades. As metas percentuais de cada classe são definidas por ele.',
-    '',
-    'Analise o resumo da carteira abaixo e diga o que ele deveria OLHAR antes de investir:',
-    'distância de cada classe para a meta (onde aportar primeiro), concentração, liquidez da reserva,',
-    'vencimentos próximos, rentabilidade em 12 meses comparada entre as próprias posições, e classes vazias.',
-    '',
-    'Regras:',
-    '- Responda em português, de 3 a 6 itens, cada um com título curto e detalhe de no máximo 2 frases.',
-    '- Use os números do resumo. Não invente dados que não estão nele (ex.: inflação, CDI atual, cotações).',
-    '- Não recomende ativos, fundos, tickers ou instituições específicas. Fale de classes e características.',
-    '- Se as metas não estiverem definidas (targetsDefined = false), o primeiro item deve pedir para defini-las.',
-    '- Prioridade: "alta" para desvios grandes da meta ou riscos claros; "media" e "baixa" para o resto.',
-    '',
     'Resumo da carteira (valores em reais):',
-    JSON.stringify(summary, null, 2),
+    // Compacto: economiza contexto no modelo local.
+    JSON.stringify(summary),
     '',
-    'Responda somente JSON: {"insights":[{"title":"...","detail":"...","priority":"alta|media|baixa"}]}'
+    'Formato: {"insights":[{"title":"...","detail":"...","action":"...","priority":"alta|media|baixa"}]}'
   ].join('\n')
 }
 
@@ -110,6 +135,7 @@ export const adviceSchema = z.object({
       z.object({
         title: z.string().min(1).max(120),
         detail: z.string().min(1).max(600),
+        action: z.string().min(1).max(220).optional(),
         priority: z.enum(['alta', 'media', 'baixa'])
       })
     )
@@ -127,6 +153,7 @@ const adviceJsonSchema = {
         properties: {
           title: { type: 'string' },
           detail: { type: 'string' },
+          action: { type: 'string' },
           priority: { type: 'string', enum: ['alta', 'media', 'baixa'] }
         },
         required: ['title', 'detail', 'priority']
@@ -136,24 +163,28 @@ const adviceJsonSchema = {
   required: ['insights']
 } as const
 
-/** Pede as sugestões à IA. Resposta fora do formato vira erro: nada é inventado nem mostrado pela metade. */
-export async function adviseInvestments(client: LLMClient, overview: InvestmentsOverview): Promise<InvestmentAdvice> {
-  const raw = await client.generateJson(buildAdvicePrompt(buildPortfolioSummary(overview)), {
+/** Pede as sugestões à IA. Resposta fora do formato (depois de uma correção) vira erro: nada é mostrado pela metade. */
+export async function adviseInvestments(
+  client: LLMClient,
+  overview: InvestmentsOverview,
+  spending: SpendingContext | null = null,
+  onStep?: (step: string) => void
+): Promise<InvestmentAdvice> {
+  const start = performance.now()
+  onStep?.(`Pedindo a análise à IA (${client.name}, ${client.model})`)
+  const data = await generateStructured(client, {
+    system: ADVICE_SYSTEM,
+    prompt: buildAdvicePrompt(buildPortfolioSummary(overview, spending)),
+    schema: adviceSchema,
     jsonSchema: adviceJsonSchema,
-    temperature: 0.3
+    temperature: 0.3,
+    maxOutputTokens: 1200
   })
-  let json: unknown
-  try {
-    json = JSON.parse(raw)
-  } catch {
-    throw new Error('A IA respondeu em um formato inválido. Tente gerar de novo.')
-  }
-  const parsed = adviceSchema.safeParse(json)
-  if (!parsed.success) throw new Error('A IA respondeu em um formato inválido. Tente gerar de novo.')
   return {
-    insights: parsed.data.insights,
+    insights: data.insights,
     generatedAt: new Date().toISOString(),
     provider: client.name,
-    model: client.model
+    model: client.model,
+    durationMs: Math.round(performance.now() - start)
   }
 }

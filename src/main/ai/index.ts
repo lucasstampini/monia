@@ -1,8 +1,8 @@
-import type { AiProviderName } from '@shared/types'
+import type { AiConnectionStatus, AiProviderName } from '@shared/types'
 import { createLogger } from '../logger'
 import type { GenerateOptions, LLMClient } from './client'
 import { GeminiClient } from './gemini'
-import { OllamaClient } from './ollama'
+import { isModelInstalled, OllamaClient } from './ollama'
 import { categorizerFrom, type LLMProvider } from './provider'
 
 export const DEFAULT_MODELS: Record<Exclude<AiProviderName, 'none'>, string> = {
@@ -33,6 +33,40 @@ export function createClient(config: ProviderConfig): LLMClient | null {
       return withLogging(new GeminiClient(config.geminiApiKey, config.model || DEFAULT_MODELS.gemini))
     case 'none':
       return null
+  }
+}
+
+/**
+ * Confere se a IA configurada está pronta, sem gerar texto:
+ * Ollama aberto e modelo baixado, ou chave e modelo do Gemini válidos.
+ */
+export async function testConnection(config: ProviderConfig): Promise<AiConnectionStatus> {
+  try {
+    switch (config.provider) {
+      case 'none':
+        return { ok: false, message: 'Escolha um provedor de IA.' }
+      case 'ollama': {
+        const model = config.model || DEFAULT_MODELS.ollama
+        const client = new OllamaClient(config.ollamaUrl, model)
+        const models = await client.listModels()
+        if (!isModelInstalled(model, models)) {
+          return {
+            ok: false,
+            message: `O Ollama está aberto, mas o modelo "${model}" não está instalado. Rode "ollama pull ${model}".`,
+            models
+          }
+        }
+        return { ok: true, message: `Ollama pronto com o modelo "${model}".`, models }
+      }
+      case 'gemini': {
+        if (!config.geminiApiKey) return { ok: false, message: 'Informe a chave de API do Gemini.' }
+        const model = config.model || DEFAULT_MODELS.gemini
+        await new GeminiClient(config.geminiApiKey, model).checkModel()
+        return { ok: true, message: `Gemini pronto com o modelo "${model}".` }
+      }
+    }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }
 }
 

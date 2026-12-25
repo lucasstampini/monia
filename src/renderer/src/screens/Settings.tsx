@@ -1,6 +1,6 @@
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
-import type { AiProviderName, Settings, SettingsInput } from '@shared/types'
+import type { AiConnectionStatus, AiProviderName, Settings, SettingsInput } from '@shared/types'
 import { Button, Select, TextField, textAreaClassName } from '../components/controls'
 import { GroupedRow, GroupedSection } from '../components/GroupedList'
 import { Toolbar } from '../components/Toolbar'
@@ -25,6 +25,23 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
   const [geminiKey, setGeminiKey] = useState('')
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [connection, setConnection] = useState<AiConnectionStatus | null>(null)
+  const [testing, setTesting] = useState(false)
+
+  /** Testa com o que está no formulário, mesmo antes de salvar. */
+  async function testAi() {
+    setTesting(true)
+    setConnection(null)
+    try {
+      const input: SettingsInput = { aiProvider, aiModel, ollamaUrl }
+      if (geminiKey) input.geminiApiKey = geminiKey
+      setConnection(await window.api.testAiConnection(input))
+    } catch (error) {
+      setConnection({ ok: false, message: errorMessage(error) })
+    } finally {
+      setTesting(false)
+    }
+  }
 
   async function save() {
     const input: SettingsInput = {
@@ -121,11 +138,17 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
           </GroupedSection>
 
           <GroupedSection
-            title="Categorização por IA"
-            footer="A IA só recebe descrição limpa, valor e data. Nunca nome, documento, conta ou cartão. Só roda no que as regras não resolveram, e cada descrição é enviada uma única vez."
+            title="IA"
+            footer="Na categorização, a IA só recebe descrição limpa, valor e data, e só no que as regras não resolveram. No panorama e nos investimentos, só recebe totais e médias. Nunca nome, documento, conta ou cartão. No Ollama, modelos de 7B a 8B costumam acertar mais em português que o padrão de 3B, se couberem na memória da sua placa."
           >
             <GroupedRow label="Provedor">
-              <Select value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProviderName)}>
+              <Select
+                value={aiProvider}
+                onChange={(e) => {
+                  setAiProvider(e.target.value as AiProviderName)
+                  setConnection(null)
+                }}
+              >
                 <option value="none">Desativada</option>
                 <option value="ollama">Ollama (local)</option>
                 <option value="gemini">Gemini</option>
@@ -138,7 +161,15 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
                   value={aiModel}
                   onChange={(e) => setAiModel(e.target.value)}
                   placeholder={aiProvider === 'ollama' ? 'llama3.2' : 'gemini-flash-latest'}
+                  list={aiProvider === 'ollama' && connection?.models?.length ? 'ollama-models' : undefined}
                 />
+                {aiProvider === 'ollama' && connection?.models && (
+                  <datalist id="ollama-models">
+                    {connection.models.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                )}
               </GroupedRow>
             )}
             {aiProvider === 'ollama' && (
@@ -157,6 +188,24 @@ export function SettingsScreen({ settings, onSaved }: { settings: Settings; onSa
                   placeholder={settings.geminiKeyConfigured ? 'Manter atual' : 'Cole aqui'}
                   autoComplete="off"
                 />
+              </GroupedRow>
+            )}
+            {aiProvider !== 'none' && (
+              <GroupedRow
+                label="Conexão"
+                detail={connection ? undefined : 'Confere se a IA está pronta, sem gerar nada'}
+              >
+                {connection && (
+                  <span
+                    role="status"
+                    className={`max-w-72 text-sm leading-5 ${connection.ok ? 'text-income' : 'text-expense'}`}
+                  >
+                    {connection.message}
+                  </span>
+                )}
+                <Button size="small" onClick={() => void testAi()} disabled={testing}>
+                  {testing ? 'Testando…' : 'Testar conexão'}
+                </Button>
               </GroupedRow>
             )}
           </GroupedSection>

@@ -12,6 +12,7 @@ App desktop para analisar fatura e gastos. Os dados ficam num banco SQLite local
 - Categoriza por regras e, no que sobrar, por IA (Ollama local ou Gemini), com anonimização antes de enviar
 - Corrigir a categoria de uma transação cria uma regra nova
 - Painel com gasto por categoria e mês, projeção da fatura, assinaturas recorrentes e sugestões de economia
+- Panorama do mês com IA: o app calcula sobra, categorias que cresceram, assinaturas, parcelas e reserva, e a IA transforma em dicas com próximo passo; dica que cita número fora do resumo é descartada
 - Investimentos: alocação, rentabilidade e vencimentos
 
 ## Stack
@@ -27,7 +28,7 @@ npm install
 npm run dev
 ```
 
-Na primeira execução, abra **Configurações** e informe as credenciais do Pluggy (veja abaixo) e, se quiser, o provedor de IA: Ollama (local) ou Gemini (chave de API).
+Na primeira execução, abra **Configurações** e informe as credenciais do Pluggy (veja abaixo) e, se quiser, o provedor de IA: Ollama (local) ou Gemini (chave de API). O botão **Testar conexão** confere se o Ollama está aberto e se o modelo está instalado. O padrão é `llama3.2` (3B); se a sua placa tiver memória para isso, modelos de 7B a 8B costumam acertar mais em português.
 
 Segredos são cifrados com `safeStorage` do Electron e ficam só no processo principal.
 

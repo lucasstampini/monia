@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { anonymize, scrubDescription } from './anonymize'
-import { parseCategorization } from './provider'
+import { buildPrompt, parseCategorization } from './provider'
 
 describe('scrubDescription', () => {
   it('remove CPF, CNPJ, e-mail e números longos', () => {
@@ -46,5 +46,22 @@ describe('parseCategorization', () => {
   it('JSON quebrado ou fora do schema retorna vazio', () => {
     expect(parseCategorization('não é json', valid)).toEqual([])
     expect(parseCategorization('{"results":[{"ref":"a"}]}', valid)).toEqual([])
+  })
+})
+
+describe('buildPrompt', () => {
+  it('explica as categorias padrão e inclui os exemplos do usuário', () => {
+    const prompt = buildPrompt(
+      [{ ref: 0, description: 'PADARIA', amountCents: -1200, date: '2026-11-02' }],
+      [
+        { id: 1, name: 'Mercado', parentId: null, color: '#000000', excludedFromSpending: false, essential: false },
+        { id: 9, name: 'Pets', parentId: null, color: '#000000', excludedFromSpending: false, essential: false }
+      ],
+      [{ description: 'ATACADAO', categoryId: 1 }]
+    )
+    expect(prompt).toContain('1: Mercado (supermercado')
+    expect(prompt).toContain('9: Pets\n')
+    expect(prompt).toContain('ATACADAO -> 1')
+    expect(prompt).toContain('0 | 2026-11-02 | -12.00 | PADARIA')
   })
 })

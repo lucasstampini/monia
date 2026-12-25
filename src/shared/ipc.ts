@@ -2,11 +2,14 @@
 // O preload expõe exatamente esta interface em `window.api`.
 import type {
   Account,
+  AiConnectionStatus,
+  AiProgress,
   Appearance,
   Category,
   CategoryInput,
   CategoryUsage,
   DashboardData,
+  FinancialAdvice,
   InvestmentAdvice,
   InvestmentsOverview,
   KrakenClass,
@@ -50,6 +53,11 @@ export interface InvokeApi {
   saveAllocationTargets(targets: Record<KrakenClass, number>): Promise<void>
   getInvestmentAdvice(): Promise<InvestmentAdvice | null>
   generateInvestmentAdvice(): Promise<InvestmentAdvice>
+  getFinancialAdvice(): Promise<FinancialAdvice | null>
+  /** Panorama do mês: o código calcula as métricas e a IA interpreta. */
+  generateFinancialAdvice(): Promise<FinancialAdvice>
+  /** Confere o provedor com os valores do formulário (campos ausentes usam o que está salvo). */
+  testAiConnection(input: SettingsInput): Promise<AiConnectionStatus>
   /** Abre a pasta de logs no gerenciador de arquivos, com o arquivo selecionado. */
   revealLogs(): Promise<void>
 }
@@ -78,6 +86,9 @@ export const invokeChannels = [
   'saveAllocationTargets',
   'getInvestmentAdvice',
   'generateInvestmentAdvice',
+  'getFinancialAdvice',
+  'generateFinancialAdvice',
+  'testAiConnection',
   'revealLogs'
 ] as const satisfies readonly (keyof InvokeApi)[]
 
@@ -85,11 +96,13 @@ export const invokeChannels = [
 export interface EventApi {
   onMenuCommand(callback: (command: MenuCommand) => void): () => void
   onSyncProgress(callback: (progress: SyncProgress) => void): () => void
+  onAiProgress(callback: (progress: AiProgress) => void): () => void
 }
 
 export const eventChannels = {
   onMenuCommand: 'menu-command',
-  onSyncProgress: 'sync-progress'
+  onSyncProgress: 'sync-progress',
+  onAiProgress: 'ai-progress'
 } as const satisfies Record<keyof EventApi, string>
 
 export type Api = InvokeApi & EventApi

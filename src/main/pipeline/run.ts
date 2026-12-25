@@ -1,11 +1,11 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { SyncResult } from '@shared/types'
 import type { LLMProvider } from '../ai/provider'
 import type { Db } from '../db/client'
 import { listCategories, listRules } from '../db/queries'
 import { accounts, aiCache, imports, investments, investmentSnapshots, statements, transactions } from '../db/schema'
 import type { SourceAdapter, SourceBatch } from '../ingestion/types'
-import { categorize } from './categorize'
+import { categorize, pickExamples } from './categorize'
 import { dedupHashes } from './dedup'
 import { resolveInstallment } from './installments'
 import { createLogger, timed } from '../logger'
@@ -259,6 +259,7 @@ export async function categorizePending(
     categories: listCategories(db),
     aiCache: new Map(db.select().from(aiCache).all().map((row) => [row.descriptionNorm, row.categoryId])),
     provider,
+    examples: provider ? userExamples(db) : [],
     onBatch
   })
 
@@ -283,4 +284,14 @@ export async function categorizePending(
     byAi: output.results.filter((r) => r.source === 'ai').length,
     errors: output.errors
   }
+}
+
+/** O que o próprio usuário categorizou (regra ou correção manual) vira exemplo para a IA. */
+function userExamples(db: Db) {
+  const rows = db
+    .select({ descriptionNorm: transactions.descriptionNorm, categoryId: transactions.categoryId })
+    .from(transactions)
+    .where(and(inArray(transactions.categorySource, ['rule', 'manual']), isNotNull(transactions.categoryId)))
+    .all()
+  return pickExamples(rows.map((row) => ({ descriptionNorm: row.descriptionNorm, categoryId: row.categoryId! })))
 }

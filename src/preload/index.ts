@@ -15,7 +15,8 @@ function subscribe<T>(channel: string, callback: (payload: T) => void): () => vo
 
 const eventApi: EventApi = {
   onMenuCommand: (callback) => subscribe(eventChannels.onMenuCommand, callback),
-  onSyncProgress: (callback) => subscribe(eventChannels.onSyncProgress, callback)
+  onSyncProgress: (callback) => subscribe(eventChannels.onSyncProgress, callback),
+  onAiProgress: (callback) => subscribe(eventChannels.onAiProgress, callback)
 }
 
 const api: Api = { ...invokeApi, ...eventApi }
