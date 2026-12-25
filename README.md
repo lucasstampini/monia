@@ -1,38 +1,103 @@
+<div align="center">
+
+<img src="resources/icon.png" width="88" alt="Ícone da monia" />
+
 # monia
 
-> money + IA, no seu computador.
+**money + IA, no seu computador.**
 
-App desktop para analisar fatura e gastos. Os dados ficam num banco SQLite local.
+Veja para onde vai o seu dinheiro, quanto vem na próxima fatura e onde dá para economizar.
+A IA roda na sua máquina com o Ollama, então seus gastos não saem do computador.
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png" />
+  <img src="docs/screenshot-light.png" alt="Painel da monia com gasto do mês, próxima fatura e o Panorama do mês gerado pela IA" width="100%" />
+</picture>
+
+<sub>Print com dados fictícios.</sub>
+
+</div>
 
 ## O que faz
 
-- Sincroniza contas e cartões via Open Finance ([Pluggy](https://pluggy.ai), pelo Meu Pluggy, gratuito para uso pessoal)
-- Normaliza descrições, converte valores para centavos e remove duplicatas
-- Detecta parcelas ("3/10", "PARC 03/10") e projeta as próximas faturas
-- Categoriza por regras e, no que sobrar, por IA (Ollama local ou Gemini), com anonimização antes de enviar
-- Corrigir a categoria de uma transação cria uma regra nova
-- Painel com gasto por categoria e mês, projeção da fatura, assinaturas recorrentes e sugestões de economia
-- Panorama do mês com IA: o app calcula sobra, categorias que cresceram, assinaturas, parcelas e reserva, e a IA transforma em dicas com próximo passo; dica que cita número fora do resumo é descartada
-- Investimentos: alocação, rentabilidade e vencimentos
+- **Painel do mês**: quanto você gastou, comparado com a sua média, e o gasto por categoria e por mês.
+- **Próxima fatura**: lançado + parcelas que faltam + assinaturas, para as próximas faturas.
+- **Panorama do mês com IA**: o app calcula sobra, categorias que cresceram, assinaturas, parcelas e reserva, e a IA transforma em dicas com um próximo passo. Dica que cita número fora do resumo é descartada.
+- **Onde dá para economizar**: hábitos frequentes (delivery, corridas), categorias que cresceram e assinaturas.
+- **Categorização automática**: primeiro por regras, depois pela IA no que sobrar. Corrigir a categoria de uma transação cria uma regra nova.
+- **Parcelas**: detecta "3/10" e "PARC 03/10" e projeta as próximas faturas.
+- **Investimentos**: alocação por classe, rentabilidade e vencimentos.
+- **Open Finance**: sincroniza contas e cartões pelo [Meu Pluggy](https://meu.pluggy.ai), gratuito para uso pessoal.
 
-## Stack
+## Privacidade
 
-Electron (`electron-vite`) · TypeScript estrito · React · Tailwind · Framer Motion · SQLite (`better-sqlite3`) + Drizzle ORM · Zod · Recharts · Vitest
+- Os dados ficam num banco SQLite no seu computador.
+- Com o Ollama, a IA roda localmente. Nada vai para a nuvem.
+- Se você escolher o Gemini, só saem descrição, valor e data (para categorizar) ou números agregados (para as dicas). Antes de enviar, o app tira CPF, CNPJ, e-mail, números longos e o nome de quem está do outro lado de uma transferência.
+- Senhas e chaves são cifradas pelo sistema (`safeStorage` do Electron) e ficam só no processo principal.
 
-## Como rodar
+## Instalação do zero
 
-Requer Node 22+.
+### 1. Requisitos
+
+| O quê | Para quê | Windows (PowerShell) |
+| --- | --- | --- |
+| [Git](https://git-scm.com) | clonar o repositório | `winget install Git.Git` |
+| [Node.js](https://nodejs.org) 22 ou mais novo | rodar e compilar o app | `winget install OpenJS.NodeJS.LTS` |
+| [Ollama](https://ollama.com) | IA local (opcional, mas recomendado) | `winget install Ollama.Ollama` |
+
+No macOS e no Linux, instale os mesmos três pelo site de cada um ou pelo gerenciador de pacotes. Depois de instalar, feche e abra o terminal de novo para ele achar os comandos.
+
+### 2. Baixar e instalar
 
 ```bash
+git clone https://github.com/lucasstampini/monia.git
+cd monia
 npm install
+```
+
+O `npm install` também baixa o Electron e prepara o `better-sqlite3` para ele. Demora alguns minutos na primeira vez.
+
+### 3. Baixar o modelo de IA
+
+Com o Ollama instalado (ele fica aberto na bandeja do sistema):
+
+```bash
+ollama pull llama3.2
+```
+
+O `llama3.2` (3B) roda bem na maioria dos computadores. Se a sua placa de vídeo tiver memória sobrando, modelos de 7B a 8B costumam acertar mais em português.
+
+### 4. Abrir o app
+
+```bash
 npm run dev
 ```
 
-Na primeira execução, abra **Configurações** e informe as credenciais do Pluggy (veja abaixo) e, se quiser, o provedor de IA: Ollama (local) ou Gemini (chave de API). O botão **Testar conexão** confere se o Ollama está aberto e se o modelo está instalado. O padrão é `llama3.2` (3B); se a sua placa tiver memória para isso, modelos de 7B a 8B costumam acertar mais em português.
+### 5. Configurar no app
 
-Segredos são cifrados com `safeStorage` do Electron e ficam só no processo principal.
+1. Abra **Configurações**.
+2. Em **IA**, escolha **Ollama** como provedor. Deixe o modelo vazio para usar o `llama3.2`.
+3. Clique em **Testar conexão**. Ele confere se o Ollama está aberto e se o modelo está baixado.
+4. Em **Open Finance (Meu Pluggy)**, cole as credenciais. O passo a passo está em [Conectar seus bancos](#conectar-seus-bancos-pluggy).
+5. Clique em **Salvar** e depois em **Sincronizar**, no canto inferior da barra lateral.
+6. No **Painel**, clique em **Gerar** no Panorama do mês.
 
-### Configurar o Pluggy (Open Finance)
+Sem o Pluggy configurado o app abre vazio, porque hoje os dados chegam só pelo Open Finance. O teste de conexão da IA funciona mesmo assim.
+
+### Deu problema?
+
+| Sintoma | O que fazer |
+| --- | --- |
+| `npm install` falha ao compilar o `better-sqlite3` no Windows | Instale o [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) com "Desenvolvimento para desktop com C++" e rode `npm install` de novo. |
+| **Testar conexão** diz que o Ollama não respondeu | Abra o Ollama (ou rode `ollama serve`) e confira o endereço `http://localhost:11434`. |
+| **Testar conexão** diz que o modelo não está instalado | Rode `ollama pull` com o nome que aparece em **Modelo**. |
+| A IA demora muito na primeira vez | Normal: o Ollama carrega o modelo na memória. As próximas respostas são mais rápidas. |
+| A sincronização falhou | A janela de sincronização tem um botão que abre a pasta de logs. |
+
+## Conectar seus bancos (Pluggy)
 
 O monia lê seus bancos pelo [Meu Pluggy](https://meu.pluggy.ai), gratuito para uso pessoal. São duas contas: o **Meu Pluggy**, onde você conecta os bancos, e o **Pluggy Dashboard**, que dá as credenciais para o app ler esses dados.
 
@@ -50,7 +115,7 @@ Bom saber:
 - O consentimento do Open Finance vale 12 meses. Se ele expirar ou você revogar, o Item ID para de funcionar: reconecte no Meu Pluggy, autorize de novo no Demo e troque o Item ID no monia.
 - Dúvidas sobre o fluxo do Pluggy: [página do Meu Pluggy](https://www.pluggy.ai/meu-pluggy), [repositório](https://github.com/pluggyai/meu-pluggy) e [documentação](https://docs.pluggy.ai).
 
-### Instalar como app
+## Instalar como app
 
 Para usar sem `npm run dev`:
 
@@ -71,7 +136,7 @@ Para atualizar, rode o comando de novo. Os dados ficam fora da pasta do app (`%A
 
 > Sem assinatura de código: no macOS, abra a primeira vez com clique direito > **Abrir**.
 
-### Comandos
+## Comandos
 
 ```bash
 npm run dev          # app em modo desenvolvimento
@@ -85,6 +150,10 @@ npm run app:install  # empacota e instala o app no sistema
 ```
 
 > `better-sqlite3` é compilado para o ABI do Electron, não do Node do sistema. Por isso os testes que tocam o banco ficam em `*.db.test.ts` e rodam via `npm run test:db`.
+
+## Stack
+
+Electron (`electron-vite`) · TypeScript estrito · React · Tailwind · Framer Motion · SQLite (`better-sqlite3`) + Drizzle ORM · Zod · Recharts · Vitest
 
 ## Arquitetura
 
