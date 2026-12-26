@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>monia: money + IA, no seu computador</title>
+  <meta name="description" content="App desktop de código aberto que mostra para onde vai o seu dinheiro, projeta a próxima fatura e dá dicas com IA local. Seus gastos não saem do computador." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <meta property="og:title" content="monia: money + IA, no seu computador" />
+  <meta property="og:description" content="Veja para onde vai o seu dinheiro, com IA que roda na sua máquina." />
+  <meta property="og:image" content="screenshot-light.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="./"><img src="assets/icon.svg" width="36" height="36" alt="" />monia<span class="cursor"></span></a>
+    <a class="btn ghost" href="https://github.com/lucasstampini/monia">GitHub</a>
+  </header>
+
+  <main>
+    <section class="wrap hero">
+      <h1>Veja para onde vai o seu dinheiro.</h1>
+      <p class="lead">O monia junta seus cartões e contas, projeta a próxima fatura e dá dicas com IA. A IA roda no seu computador, então seus gastos não saem dele.</p>
+      <div class="actions">
+        <a class="btn primary" href="#instalar">Como instalar</a>
+        <a class="btn ghost" href="https://github.com/lucasstampini/monia">Ver o código</a>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="card media">
+        <video controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
+          <source src="assets/demo.mp4" type="video/mp4" />
+        </video>
+      </div>
+    </section>
+
+    <section class="wrap grid">
+      <div class="card">
+        <span class="dot"></span>
+        <h2>Painel do mês</h2>
+        <p>Quanto você gastou, comparado com a sua média, por categoria e por mês.</p>
+      </div>
+      <div class="card">
+        <span class="dot"></span>
+        <h2>Próxima fatura</h2>
+        <p>O que já foi lançado, mais as parcelas que faltam e as assinaturas.</p>
+      </div>
+      <div class="card">
+        <span class="dot"></span>
+        <h2>Dicas com IA</h2>
+        <p>A IA transforma seus números em dicas com um próximo passo.</p>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="aura">
+        <h2>Seus dados ficam com você</h2>
+        <ul>
+          <li>Os dados ficam num banco SQLite no seu computador.</li>
+          <li>Com o Ollama, a IA roda na sua máquina. Nada vai para a nuvem.</li>
+          <li>A IA não inventa números: dica que cita valor fora do seu resumo é descartada.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap" id="instalar">
+      <div class="card">
+        <h2>Instalar</h2>
+        <p>Precisa de <a href="https://git-scm.com">Git</a>, <a href="https://nodejs.org">Node.js</a> 22 ou mais novo e, para a IA local, o <a href="https://ollama.com">Ollama</a>.</p>
+        <pre><code>git clone https://github.com/lucasstampini/monia.git
+cd monia
+npm install
+ollama pull llama3.2
+npm run dev</code></pre>
+        <p>Os dados chegam pelo Open Finance, com o <a href="https://meu.pluggy.ai">Meu Pluggy</a>, gratuito para uso pessoal. O passo a passo completo está no <a href="https://github.com/lucasstampini/monia#readme">README</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Código aberto, licença MIT. Telas com dados fictícios. Narração do vídeo feita com ElevenLabs.</p>
+  </footer>
+</body>
+</html>
